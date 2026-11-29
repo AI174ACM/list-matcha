@@ -1,7 +1,7 @@
 /* Лист матча: работа без сети.
-   Страница: сначала сеть (3 секунды), нет сети — из памяти браузера. Так правки приходят сразу.
+   Страницы и опубликованные данные сезона: сначала сеть (3 секунды), нет сети — из памяти браузера.
    Шрифты и значки: из памяти браузера. */
-const CACHE_VERSION='3f113ee926cdf59e0f42d58d8dea97eb4e34e50a147a2d8f27af197117e538f7'; // При публикации сюда подставляется хеш файлов сайта.
+const CACHE_VERSION='d9b2f1a9ea65ebc27e82488b774e3ce1f814537abb854e450b35bdb43fc3ede4'; // При публикации сюда подставляется хеш файлов сайта.
 const PREFIX='list-matcha:'+self.registration.scope+':';
 const C=PREFIX+CACHE_VERSION;
 const FILES=['./','otchet.html','league-penalties.js','season-history.js','season.css','season.js','season-export.js','season-xlsx.js','logos/382.png','manifest.webmanifest','icon-192.png','icon-512.png','fonts/Onest-cyrillic.woff2','fonts/Onest-latin.woff2','fonts/JetBrainsMono-cyrillic.woff2','fonts/JetBrainsMono-latin.woff2'];
@@ -25,12 +25,15 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
   const dir=new URL(self.registration.scope).pathname;
   const rep=u.pathname===dir+'otchet.html';
   const page=rep||u.pathname===dir||u.pathname===dir+'index.html';
+  const path=u.pathname.slice(dir.length);
+  const seasonData=path==='season-history.js'||/^protocols\/(?:index\.json|\d+\.html)$/.test(path);
   const scope=new URL(rep?'otchet.html':'./',self.registration.scope).href;
   e.respondWith(caches.open(C).then(async c=>{
-    if(page){
-      const cached=()=>c.match(scope);
+    if(page||seasonData){
+      const key=page?scope:new URL(path,self.registration.scope).href;
+      const cached=()=>c.match(key);
       try{const r=await Promise.race([fetch(e.request,{cache:'no-store'}),new Promise((_,no)=>setTimeout(no,3000))]);
-        if(r&&r.ok){c.put(scope,r.clone());return r} return (await cached())||r}
+        if(r&&r.ok){await c.put(key,r.clone()).catch(()=>{});return r} return (await cached())||r}
       catch(_){return (await cached())||fetch(e.request)}
     }
     const hit=await c.match(e.request,{ignoreSearch:true}); if(hit)return hit;
