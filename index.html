@@ -102,7 +102,7 @@ html[data-theme="board"] .pchip{background:rgba(255,255,255,.08)}
 .col{background:var(--card);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;min-height:0;gap:8px}
 .cap{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;padding:2px 4px}
 /* действия */
-.acts{display:grid;grid-template-rows:repeat(8,minmax(46px,1fr)) minmax(64px,1.5fr) minmax(46px,1fr);gap:6px;flex:1;min-height:0}
+.acts{display:grid;grid-template-rows:repeat(var(--action-count),minmax(46px,1fr)) minmax(64px,1.5fr) minmax(46px,1fr);gap:6px;flex:1;min-height:0}
 .act{display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:12px;background:var(--tile);text-align:left;font-size:var(--actFs);font-weight:600;line-height:1.1}
 .act:hover{background:var(--tileH)}
 .acts.so{grid-template-rows:none;grid-auto-rows:minmax(46px,64px);flex:none;margin-top:auto} .acts.so .cap{align-self:end}
@@ -286,7 +286,7 @@ html[data-theme="board"] .coach{background:#fff;color:#1D1D1F}
 html[data-theme="board"] .snack{background:#fff;color:#1D1D1F}
 .snack.on{opacity:1;pointer-events:auto}
 .snack button{flex:none;height:36px;padding:0 12px;border-radius:9px;background:var(--acc);color:#fff;font-weight:700}
-@media (max-height:720px){.app{gap:8px;padding:8px 12px}.acts{gap:3px;grid-template-rows:repeat(8,minmax(44px,1fr)) minmax(44px,1.3fr) minmax(44px,1fr)}.col{padding:8px 10px;gap:6px}.hint{font-size:18px;min-height:28px;padding:0 6px}.strip{min-height:50px;padding:3px 8px 3px 18px}}
+@media (max-height:720px){.app{gap:8px;padding:8px 12px}.acts{gap:3px;grid-template-rows:repeat(var(--action-count),minmax(44px,1fr)) minmax(44px,1.3fr) minmax(44px,1fr)}.col{padding:8px 10px;gap:6px}.hint{font-size:18px;min-height:28px;padding:0 6px}.strip{min-height:50px;padding:3px 8px 3px 18px}}
 /* состав по пятёркам */
 .lgrid{display:grid;grid-template-columns:104px repeat(3,minmax(0,1fr)) 6px repeat(2,minmax(0,1fr));gap:5px 6px;align-items:center;margin-top:2px}
 .lgrid .lh{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;text-align:center}
@@ -594,8 +594,9 @@ let UI={tab:Q.get('tab')==='season'?'season':VIEW||Q.get('tab')==='sum'?'sum':'i
 try{UI.theme=localStorage.getItem('lm_theme')||'light'}catch(e){}
 document.documentElement.dataset.theme=UI.theme;
 
-const ACTS=[['sh','Бросок в створ','S'],['sm','Бросок не в створ','M'],['fw','Выиграл вбрасывание','Q'],['fl','Проиграл вбрасывание','W'],['bl','Заблокировал бросок','B'],['hit','Силовой приём','H'],['tk','Отбор, перехват','T'],['to','Потеря шайбы','L']];   /* «бросок не в створ» (мимо или заблокирован соперником) и «отбор, перехват» добавлены по слову Антона 22.11.2026 «делаем» */   /* удаления оператор не вводит (слова Антона 21.11.2026: «удаление полностью убрать и брать полностью у лиги») — они приходят из протокола лиги, см. ligaApply */
-const AN={...Object.fromEntries(ACTS.map(a=>[a[0],a[1]])),pen:'Удаление'};
+const ACTS=[['sh','Бросок в створ','S'],['fw','Выиграл вбрасывание','Q'],['fl','Проиграл вбрасывание','W'],['bl','Заблокировал бросок','B'],['hit','Силовой приём','H'],['to','Потеря шайбы','L']];   /* удаления оператор не вводит (слова Антона 21.11.2026: «удаление полностью убрать и брать полностью у лиги») — они приходят из протокола лиги, см. ligaApply */
+// Старые действия остаются читаемыми в ленте сохранённых матчей.
+const AN={...Object.fromEntries(ACTS.map(a=>[a[0],a[1]])),pen:'Удаление',sm:'Бросок не в створ',tk:'Отбор, перехват'};
 AN.sv='Отбил бросок';AN.bg='Буллит — забил';AN.bm='Буллит — не забил';AN.bga='Буллит соперника — гол';AN.bsv='Буллит соперника — отбил';AN.g='Гол';AN.a='Передача';AN.ga='Гол в наши ворота';
 const PN=p=>p===0?'1–2-й периоды':p===5?'Буллиты':p===4?'Овертайм':p+'-й период';
 const PS=p=>p===0?'1–2 пер.':p===5?'Б':p===4?'ОТ':p+' пер.';
@@ -777,7 +778,7 @@ function renderInput(flashN){
        <button class="act" data-so="bga" style="justify-content:center">Соперник забил</button>
        <button class="act" data-so="bsv" style="justify-content:center">Наш вратарь отбил</button>`}
        <button class="act ga" data-soend ${so.u===so.t&&!S.soEnd?'disabled style="opacity:.4"':''}>${S.soEnd?'Продолжить серию':'Серия закончена'}</button>
-     </div></div>`:`<div class="col side"><div class="cap">Что произошло</div><div class="acts">
+     </div></div>`:`<div class="col side"><div class="cap">Что произошло</div><div class="acts" style="--action-count:${ACTS.length}">
      ${ACTS.map(([k,l,key])=>`<button class="act${a===k?' on':''}" data-act="${k}"><span>${l}</span><span class="k">${key}</span><span class="c">${pc(k)||''}</span></button>`).join('')}
      <button class="act goal" data-act="g">Гол<span class="k">G</span></button>
      <button class="act ga" data-act="ga">Гол в наши ворота</button>
@@ -794,7 +795,7 @@ function renderInput(flashN){
   const sg=SO&&UI.sog!=null?v.querySelector(`.tl[data-sog="${UI.sog}"]`):null;
   const pp=pl&&!a?P(pl):null, tl=sg||(pp&&v.querySelector(`.tl[data-pl="${pl}"]`));
   if(tl){const el=document.createElement('div');el.className='pop'+(SO?' so':'');
-    const L=SO?[]:[['sh','Бросок в створ'],['sm','Бросок не в створ'],['bl','Заблокировал бросок'],...(pp.pos==='н'?[['fw','Выиграл вбрасывание'],['fl','Проиграл вбрасывание']]:[]),['hit','Силовой приём'],['tk','Отбор, перехват'],['to','Потеря шайбы']];
+    const L=SO?[]:[['sh','Бросок в створ'],['bl','Заблокировал бросок'],...(pp.pos==='н'?[['fw','Выиграл вбрасывание'],['fl','Проиграл вбрасывание']]:[]),['hit','Силовой приём'],['to','Потеря шайбы']];
     el.innerHTML=L.map(([k,l])=>`<button class="pb" data-act="${k}">${l}</button>`).join('')+(sg?'<button class="pb goal" data-so="bsv">Отбил</button><button class="pb" data-so="bga">Не отбил</button>':SO?'<button class="pb goal" data-act="bg">Забил</button><button class="pb" data-act="bm">Не забил</button>':'<button class="pb goal" data-act="g">Гол</button>');
     v.appendChild(el);const r=tl.getBoundingClientRect(),c=tl.closest('.col').getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,G=12;
     const fit=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));let left,top,side;
@@ -805,7 +806,7 @@ function renderInput(flashN){
     el.classList.add(side);el.style.left=left+'px';el.style.top=top+'px';
     el.style.setProperty('--ax',fit(r.left+r.width/2-left,18,w-18)+'px');el.style.setProperty('--ay',fit(r.top+r.height/2-top,18,h-18)+'px')}
 }
-const COLS=[['fo','Вбрасывания'],['sh','Броски в створ'],['sm','Броски не в створ'],['g','Голы'],['a','Передачи'],['bl','Блоки'],['hit','Силовые приёмы'],['tk','Отборы, перехваты'],['to','Потери шайбы'],['pen','Штраф, минуты'],['pm','Плюсы и минусы']];
+const COLS=[['fo','Вбрасывания'],['sh','Броски в створ'],['g','Голы'],['a','Передачи'],['bl','Блоки'],['hit','Силовые приёмы'],['to','Потери шайбы'],['pen','Штраф, минуты'],['pm','Плюсы и минусы']];
 const PMIN={minor:2,double:4,major:5,misc:10};
 /* Последний проверенный снимок ВХЛ хранится отдельно от исходного журнала оператора. */
 const penaltyCache=new Map(), penaltyRequests=new Map();
@@ -917,26 +918,26 @@ function penaltySheet(player,page=0){
   open_();
 }
 
-function st(n){const f=e=>e.n===n&&(UI.sumPer==='all'||e.p===UI.sumPer);const r={};for(const k of ['fw','fl','sh','sm','g','a','bl','hit','tk','to','pen'])r[k]=S.ev.filter(e=>f(e)&&e.k===k).length;
+function st(n){const f=e=>e.n===n&&(UI.sumPer==='all'||e.p===UI.sumPer);const r={};for(const k of ['fw','fl','sh','g','a','bl','hit','to','pen'])r[k]=S.ev.filter(e=>f(e)&&e.k===k).length;
   r.pen=penaltyMinutes(n,UI.sumPer,penaltyRecord());
   const pm=S.ev.filter(e=>f(e)&&e.k==='pm');r.pm=pm.reduce((s,e)=>s+e.v,0);r.pmc=pm.length;r.pl=pm.filter(e=>e.v>0).length;r.mi=r.pmc-r.pl;return r}
 /* плюсы и минусы показываются отдельно, без общего итога (слова Антона 16.11): «+2 −1» */
 const pmTxt=(pl,mi)=>`+${pl} −${mi}`;
 function renderSum(){
   const v=document.getElementById('view'), all=ord(true).filter(p=>!p.out||S.ev.some(e=>e.n===p.n)).map(p=>({p,s:st(p.n)}));
-  const mx={};for(const k of ['sh','a','bl','hit','tk','to','pen']){mx[k]=Math.max(0,...all.map(x=>x.s[k]));mx[k+'c']=all.filter(x=>x.s[k]===mx[k]).length}
+  const mx={};for(const k of ['sh','a','bl','hit','to','pen']){mx[k]=Math.max(0,...all.map(x=>x.s[k]));mx[k+'c']=all.filter(x=>x.s[k]===mx[k]).length}
   const cell=(x,k)=>{const s=x.s;if(k==='fo')return s.fw+s.fl?`<td class="cl" data-c="${x.p.n}|fw">${s.fw}–${s.fl}</td>`:'<td class="z">·</td>';
     if(k==='pm')return s.pmc?`<td style="white-space:nowrap">${pmTxt(s.pl,s.mi)}</td>`:'<td class="z">·</td>';
     const val=s[k]; if(!val)return '<td class="z">·</td>';
     const lead=mx[k]===val&&mx[k+'c']===1;
-    return `<td class="cl" data-c="${x.p.n}|${k}">${val}${lead&&['sh','a','bl','hit','tk'].includes(k)?'<span class="dot" title="больше всех"></span>':''}${lead&&['to','pen'].includes(k)?'<span class="warn" title="больше всех">!</span>':''}</td>`};
+    return `<td class="cl" data-c="${x.p.n}|${k}">${val}${lead&&['sh','a','bl','hit'].includes(k)?'<span class="dot" title="больше всех"></span>':''}${lead&&['to','pen'].includes(k)?'<span class="warn" title="больше всех">!</span>':''}</td>`};
   let rows='';for(const [g,l] of [['н','Нападающие'],['з','Защитники']]){rows+=`<tr class="g"><td colspan="${COLS.length+1}">${l}</td></tr>`;
     for(const x of all.filter(x=>x.p.pos===g))rows+=`<tr><td class="l"><span class="no">${x.p.n}</span>${x.p.name}</td>${COLS.map(([k])=>cell(x,k)).join('')}</tr>`}
-  const T={};for(const k of ['fw','fl','sh','sm','g','a','bl','hit','tk','to','pen'])T[k]=all.reduce((s,x)=>s+x.s[k],0);
+  const T={};for(const k of ['fw','fl','sh','g','a','bl','hit','to','pen'])T[k]=all.reduce((s,x)=>s+x.s[k],0);
   const official=penaltyRecord();
   T.pen=penaltyMinutes(null,UI.sumPer,official);
   const teamPenalty=T.pen||penaltiesConfirmed(official?.value,UI.sumPer)?T.pen:'·';
-  rows+=`<tr class="t"><td class="l">Команда</td><td>${T.fw}–${T.fl}</td><td>${T.sh}</td><td>${T.sm}</td><td>${T.g}</td><td>${T.a}</td><td>${T.bl}</td><td>${T.hit}</td><td>${T.tk}</td><td>${T.to}</td><td title="${official?'Удаления ВХЛ':'ВХЛ не подтвердила данные'}">${teamPenalty}</td><td></td></tr>`;
+  rows+=`<tr class="t"><td class="l">Команда</td><td>${T.fw}–${T.fl}</td><td>${T.sh}</td><td>${T.g}</td><td>${T.a}</td><td>${T.bl}</td><td>${T.hit}</td><td>${T.to}</td><td title="${official?'Удаления ВХЛ':'ВХЛ не подтвердила данные'}">${teamPenalty}</td><td></td></tr>`;
   // голы
   const gl=S.ev.filter(e=>e.k==='g'||e.k==='ga').sort((x,y)=>(x.p-y.p)||((x.t||'99').localeCompare(y.t||'99'))||(x.id-y.id));
   let f=0,a=0;const glr=gl.map(e=>{e.k==='g'?f++:a++;const as=e.asst||S.ev.filter(x=>x.gid===e.gid&&x.k==='a').map(x=>x.n);const ty=sitOf(e.sit||'5x5');
@@ -1130,7 +1131,7 @@ function menuSheet(){sh.classList.remove('narrow');
     if(m==='csv')csv();
     if(m==='print'){close_();UI.tab='sum';render();setTimeout(()=>print(),200)}
     if(m==='hints'){close_();try{localStorage.removeItem('lm_hints')}catch(_){}coach(0)}
-    if(m==='keys'){sh.innerHTML=`<h2>Клавиши</h2><p class="sub">Необязательно — всё делается мышкой. Работают в любой раскладке.</p><div style="font-size:17px;line-height:2">S — бросок в створ · M — бросок не в створ · Q / W — выиграл / проиграл вбрасывание · B — заблокировал бросок · H — силовой · T — отбор, перехват · L — потеря<br>Затем наберите номер игрока цифрами (например 9 5) — запись готова<br>G — гол · Shift+G — гол в наши ворота · ${MOD}Z — отменить последнее<br>← / → — период (когда протокол лиги не отвечает) · Esc — сбросить выбор</div><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn dark" data-x>Понятно</button></div>`}};
+    if(m==='keys'){sh.innerHTML=`<h2>Клавиши</h2><p class="sub">Необязательно — всё делается мышкой. Работают в любой раскладке.</p><div style="font-size:17px;line-height:2">S — бросок в створ · Q / W — выиграл / проиграл вбрасывание · B — заблокировал бросок · H — силовой · L — потеря<br>Затем наберите номер игрока цифрами (например 9 5) — запись готова<br>G — гол · Shift+G — гол в наши ворота · ${MOD}Z — отменить последнее<br>← / → — период (когда протокол лиги не отвечает) · Esc — сбросить выбор</div><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn dark" data-x>Понятно</button></div>`}};
   open_();
 }
 /* Состав на матч: все игроки клуба плитками, нажатие — играет / не играет */
@@ -1297,8 +1298,8 @@ function dl(name,content,type){
 const fname=()=>(S.date||'').split('.').reverse().join('-')+'_'+rinkOrder(S.venue,S.home,S.away).join('_');
 function csv(){const keep=UI.sumPer,out=[];
   for(const [p,l] of [['all','Матч'],[0,'1–2 пер. (не разделено)'],[1,'1 период'],[2,'2 период'],[3,'3 период'],[4,'ОТ']]){if(p!=='all'&&!S.ev.some(e=>e.p===p))continue;UI.sumPer=p;
-    for(const x of ord(true).filter(p=>!p.out||S.ev.some(e=>e.n===p.n))){const s=st(x.n);out.push([l,x.n,x.name,x.pos,s.fw,s.fl,s.sh,s.sm,s.g,s.a,s.bl,s.hit,s.tk,s.to,s.pen,s.pmc?s.pl:'',s.pmc?s.mi:''].join(';'))}}
-  UI.sumPer=keep;dl(fname()+'.csv','﻿Часть;№;Игрок;Амплуа;Выиграл вбр.;Проиграл вбр.;Броски в створ;Броски не в створ;Голы;Передачи;Заблокировал;Силовые;Отборы, перехваты;Потери;Штраф, мин;Плюсы;Минусы\n'+out.join('\n'),'text/csv')}
+    for(const x of ord(true).filter(p=>!p.out||S.ev.some(e=>e.n===p.n))){const s=st(x.n);out.push([l,x.n,x.name,x.pos,s.fw,s.fl,s.sh,s.g,s.a,s.bl,s.hit,s.to,s.pen,s.pmc?s.pl:'',s.pmc?s.mi:''].join(';'))}}
+  UI.sumPer=keep;dl(fname()+'.csv','﻿Часть;№;Игрок;Амплуа;Выиграл вбр.;Проиграл вбр.;Броски в створ;Голы;Передачи;Заблокировал;Силовые;Потери;Штраф, мин;Плюсы;Минусы\n'+out.join('\n'),'text/csv')}
 
 /* ---------- первое знакомство: три подсказки ---------- */
 const HINTS=[['.acts','Увидели действие на льду — нажмите его здесь, например «Бросок».'],
@@ -1336,7 +1337,7 @@ document.addEventListener('click',e=>{if(!VIEW&&e.target.closest('#home,#away')&
   if(b.id==='menuB'){menuSheet();return}});
 document.addEventListener('click',e=>{const td=e.target.closest('td[data-c]');if(!td||VIEW)return;const [n,k]=td.dataset.c.split('|');cellSheet(+n,k)});
 ov.addEventListener('click',e=>{if(e.target===ov)close_()});
-const KM={KeyS:'sh',KeyM:'sm',KeyQ:'fw',KeyW:'fl',KeyB:'bl',KeyH:'hit',KeyT:'tk',KeyL:'to'};let buf='',bufT;
+const KM=Object.fromEntries(ACTS.map(([action,,key])=>['Key'+key,action]));let buf='',bufT;
 document.addEventListener('keydown',e=>{
   if(ov.classList.contains('on')){if(e.key==='Escape')close_();else if(sh.onkey)sh.onkey(e);return}
   if(/INPUT|TEXTAREA/.test(e.target.tagName)||VIEW||UI.tab==='season')return;
