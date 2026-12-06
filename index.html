@@ -580,6 +580,14 @@ function ligaNote(){if(!ligaId(S))return '';const L=LG.data&&LG.data.id===ligaId
   const t=S.ev.some(e=>e.src==='лист')?'':S.ligaOff?'Правки по протоколу лиги возвращены, сверка выключена':LG.err?'Протокол лиги не ответил':!L?'Протокол лиги загружается':!L.teams[0]?'Протокол лиги на этот матч ещё не открыт':!ligaFits(S,L)?`В протоколе лиги на эту дату другой матч: ${esc(L.teams.join(' – '))}. Записи не тронуты`:`Голы и передачи сверены с протоколом лиги в ${hm(L.at)}${fx?` · исправлено записей: ${fx}`:''}`;
   return t?`<div class="lgn noprint"><span>${t}</span>${VIEW?'':'<button class="btn" data-liga>Сверить</button>'}</div>`:''}
 /* Переход на следующий период: только когда в текущем есть записи — случайное второе нажатие период не перескочит. */
+function signalPeriodEnd(){
+  const p=S.cur, id=ligaId(S);
+  if(VIEW||p<1||p>4||!id||!S.ev.some(e=>e.p===p))return;
+  S.periodEnds ||= {};
+  if(S.periodEnds[p]===id)return;
+  S.periodEnds[p]=id;
+  save();sync.soon(0);render();
+}
 function perNext(){ if(S.cur>=5)return;
   if(S.cur<=3&&!S.ev.some(e=>e.p===S.cur)){snack(`${PN(S.cur)}: записей ещё нет — ${PN(S.cur+1).toLowerCase()} откроется после первой записи`,'Понятно',()=>{});return}
   S.cur++;save();render() }
@@ -733,7 +741,7 @@ function render(flashN){queueMicrotask(refreshPenalties);requestAnimationFrame((
   const legacy=S.ev.some(e=>e.k==='pen')&&!penaltyRecord();
   const status=S.pens.length||s.type==='en'?`<span class="what">${s.type==='pk'?'<span class="sign"><span>!</span></span>':''}${SITW[s.type]} · <span class="n">${s.us}</span> на <span class="n">${s.them}</span></span>`:
     legacy?'<span class="what">Штрафные минуты — из журнала оператора</span>':'';
-  st.innerHTML=`${status}<div class="pens">${pens}</div><span class="sp"></span><button class="chipb" data-official-penalties>Удаления ВХЛ</button>${VIEW?'':`
+  st.innerHTML=`${status}<div class="pens">${pens}</div><span class="sp"></span>${!VIEW&&UI.tab==='input'&&ligaId(S)&&S.cur<=4?`<button class="chipb" data-period-end ${S.periodEnds?.[S.cur]===ligaId(S)||!S.ev.some(e=>e.p===S.cur)?'disabled':''}>${S.periodEnds?.[S.cur]===ligaId(S)?'Окончание отмечено':'Период окончен'}</button>`:''}<button class="chipb" data-official-penalties>Удаления ВХЛ</button>${VIEW?'':`
    <button class="chipb${S.pull.us?' on':''}" data-pull="us">Наш вратарь снят</button><button class="chipb${S.pull.them?' on':''}" data-pull="them">Их вратарь снят</button>`}`;
   UI.tab==='input'?renderInput(flashN):UI.tab==='season'?renderSeason():UI.tab==='rep'?renderRep():renderSum(); sync.show();
 }
@@ -979,7 +987,7 @@ function repData(){
   const source=leaguePenalties?S.ev.filter(e=>e.k!=='pen').concat(leaguePenalties.list.filter(e=>e.side==='us')
     .map(e=>({k:'pen',p:e.p,n:e.n,mm:e.min}))):S.ev;
   const ev=source.map(e=>{const o={p:e.p,n:e.n,k:e.k};if(e.v!=null)o.v=e.v;if(e.gk!=null)o.gk=e.gk;if(e.k==='pen')o.min=e.mm||PMIN[e.min]||2;
-    if(e.k==='g'||e.k==='ga'){const t=sitT(e);o.sit=t;if(e.k==='ga'&&t==='pk')o.pk=1} /* состав записан с нашей стороны: pk — мы в меньшинстве */ return o});
+    if(e.k==='g'||e.k==='ga'){const t=sitT(e);o.sit=t;if(e.k==='ga')o.emptyNet=e.emptyNet??(Number(String(e.sit||'').split('x')[0])>5);if(e.k==='ga'&&t==='pk')o.pk=1} /* состав записан с нашей стороны: pk — мы в меньшинстве */ return o});
   return {type:'lm-report',leaguePenalties,id:S.id,home:S.home,away:S.away,date:S.date||'',venue:S.venue||'',cur:S.cur,roster:sk,gk,ev,so:soSt().win,ligaFix:S.liga&&S.liga.id===ligaId(S)?S.liga.fg:0};
 }
 function repSend(){const f=document.getElementById('repF');if(f&&f.contentWindow)try{f.contentWindow.postMessage(repData(),'*')}catch(_){}}
@@ -1078,7 +1086,7 @@ function goalSheet(ours,sc0,egid){sh.classList.remove('narrow');
       snack('Гол изменён'+(ours?' · '+(g.sc!=null?snm(g.sc):'номер не указан'):''),'Вернуть как было',()=>{const i=S.ev.findIndex(e=>e.gid===egid);S.ev=S.ev.filter(e=>e.gid!==egid);S.ev.splice(i<0?S.ev.length:i,0,...JSON.parse(was));save();render()});return}
     const gid=S.nextId;
     if(ours){if(g.sc!=null){push(gid,g.sc,'sh');push(gid,g.sc,'g',{sit:g.key,t:g.t})}else push(gid,null,'g',{sit:g.key,t:g.t,unknown:true});g.as.forEach(n=>push(gid,n,'a'))}
-    else push(gid,null,'ga',{sit:g.key,t:g.t,...(gk0()&&!S.pull.us?{gk:gk0().n}:{})});
+    else push(gid,null,'ga',{sit:g.key,t:g.t,emptyNet:!!S.pull.us||Number(g.key.split('x')[0])>5,...(gk0()&&!S.pull.us?{gk:gk0().n}:{})});
     g.on.forEach(n=>push(gid,n,'pm',{v:ours?1:-1}));
     const ty=sitOf(g.key);let msg='';const pensWas=JSON.stringify(S.pens);
     if(ours&&ty==='pp')msg=goalEndsPen('them');if(!ours&&ty==='pk')msg=goalEndsPen('us');
@@ -1121,7 +1129,7 @@ function menuSheet(){sh.classList.remove('narrow');
     if(m==='roster')rosterSheet();
     if(m==='past')pastSheet();
     if(m==='wipe'){sh.innerHTML=`<h2>Очистить матч</h2><p class="sub">Все записи этого матча сотрутся — здесь и в таблице. Состав и пятёрки останутся. Подходит после репетиции: завтра начнёте с чистого листа.</p><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-x>Отмена</button><button class="btn acc" data-m="wipeok">Очистить матч</button></div>`}
-    if(m==='wipeok'){const bak=JSON.stringify(S);Object.assign(S,{ev:[],pens:[],pull:{us:false,them:false},cur:1,nextId:1,source:'',sheetP1:'',cleared:true});UI.act=UI.pl=UI.lastGid=null;UI.tab='input';save();close_();render();
+    if(m==='wipeok'){const bak=JSON.stringify(S);Object.assign(S,{ev:[],pens:[],pull:{us:false,them:false},cur:1,nextId:1,periodEnds:{},source:'',sheetP1:'',cleared:true});UI.act=UI.pl=UI.lastGid=null;UI.tab='input';save();close_();render();
       snack('Матч очищен — записей нет','Вернуть записи',()=>{S=norm(JSON.parse(bak));save();render()})}
     if(m==='new'){sh.innerHTML=`<h2>Новый матч</h2><p class="sub">Текущий матч никуда не денется — он останется в «Прошлых матчах». Дальше отметите, кто сегодня играет.</p><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-x>Отмена</button><button class="btn acc" data-m="newok">Начать новый матч</button></div>`}
     if(m==='newok'){archive(S);S=emptyMatch(S);save();UI.tab='input';UI.act=UI.pl=null;render();rosterSheet(true)}
@@ -1321,6 +1329,7 @@ document.addEventListener('click',e=>{if(!VIEW&&e.target.closest('#home,#away')&
   const b=e.target.closest('button');if(!b||ov.contains(b))return;const d=b.dataset;
   if('officialPenalties' in d){penaltySheet();return}
   if(VIEW&&!(d.tab||d.th||d.sp!=null||d.sv||d.sm||'print' in d||b.id==='menuB'))return;
+  if('periodEnd' in d){signalPeriodEnd();return}
   if('liga' in d){ligaSync(true);return}
   if(d.gk){record('sv',+d.gk);return}
   if('gkswap' in d){const old=S.gk.slice(),a=gk0(),b2=S.gk.find(g=>g&&g.n!==a.n);S.gk=[b2,a];UI.act=UI.pl=null;save();render();snack('В воротах '+b2.n+' '+b2.name+' — дальше считаю ему','Вернуть',()=>{S.gk=old;save();render()});return}
