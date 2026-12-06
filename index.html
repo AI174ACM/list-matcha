@@ -341,21 +341,238 @@ html[data-theme="tiles"] .pc{background:#fff;box-shadow:inset 0 0 0 2px var(--in
 /* 19.11 (Денис Мошаров: «центр съезжает, не влазит на один лист»): при 7 голах колонка справа уходила на второй лист — в печати гол в одну строку, блоки плотнее */
 @media print{.gl{grid-template-columns:auto auto minmax(0,1fr) auto;padding:1px 0;gap:6px}.gl .t{font-size:10px}.gl .s{font-size:14px}.gl .w{white-space:nowrap;font-size:13px}.gl .w small{font-size:9.5px}.gl .tag{grid-column:auto;grid-row:auto;font-size:9px;padding:1px 5px}.side .box{padding:4px 10px}.pt td{height:19px;font-size:13px}.pt th{height:16px}.bar{margin:2px 0}.bar .v{font-size:13px}.side{gap:2mm}}
 </style>
-<link rel="stylesheet" href="season.css">
+<style>
+.season-brand { display:none }
+.season-active { grid-template-rows:auto minmax(0,1fr) }
+.season-active .strip, .season-active .sc, .season-active .per { display:none }
+.season-active .top { padding-bottom:8px; border-bottom:1px solid var(--line) }
+.season-active .season-brand { display:flex; align-items:center; gap:12px; font-size:18px; font-weight:750; letter-spacing:-.035em }
+.season-brand img { width:52px; height:36px; object-fit:contain }
+html[data-theme="board"] .season-brand img { filter:brightness(0) invert(1) }
+.sz-shell { --sz-surface:var(--card); min-height:0; width:100%; max-width:1552px; margin:0 auto; padding:clamp(8px,2vh,24px) 4px 2px; display:grid; grid-template-rows:auto minmax(0,1fr); gap:clamp(14px,2.4vh,28px) }
+html[data-theme="tiles"] .sz-shell { --sz-surface:#fff }
+.sz-head, .sz-card-heading, .sz-record-head, .sz-tools, .sz-profile footer { display:flex; align-items:center; justify-content:space-between; gap:16px }
+.sz-head { display:grid; grid-template-columns:minmax(0,1fr) auto auto; padding:0 2px }
+.sz-export { min-height:48px; padding:0 18px; border-radius:12px; background:var(--btn); color:var(--btnTx); font-weight:700; white-space:nowrap }
+.sz-export:disabled { background:var(--tile); color:var(--ink2); cursor:default }
+.sz-head h1, .sz-shell h2, .sz-shell h3 { margin:0; letter-spacing:-.04em; line-height:1.1 }
+.sz-head h1 { font-size:clamp(32px,3.2vw,50px); font-weight:730 }
+.sz-head p { margin:6px 0 0; color:var(--ink2); font-size:14px }
+.sz-nav, .sz-group { display:inline-flex; align-items:center; gap:4px; border-radius:14px; padding:4px; background:var(--sz-surface) }
+.sz-nav button, .sz-group button { min-height:44px; padding:0 18px; border-radius:10px; color:var(--ink2); font-weight:650 }
+.sz-nav [aria-current="page"], .sz-group [aria-pressed="true"] { background:var(--ink); color:var(--inv) }
+.sz-nav button:hover:not([aria-current]), .sz-group button:hover:not([aria-pressed="true"]) { background:var(--tileH); color:var(--ink) }
+.sz-shell button:focus-visible, .sz-profile button:focus-visible, #seasonSearch:focus-visible { outline:3px solid var(--btn); outline-offset:-3px }
+.sz-panel { min-height:0; min-width:0 }
+.sz-overview { display:grid; grid-template-columns:minmax(0,1.19fr) minmax(0,1fr); gap:clamp(12px,1.2vw,20px); align-content:start; height:100%; overflow:auto }
+.sz-card, .sz-record { border-radius:22px; padding:clamp(18px,2vw,32px) }
+.sz-card { background:var(--sz-surface); min-width:0 }
+.sz-shell h2 { font-size:clamp(21px,1.8vw,29px); font-weight:660 }
+.sz-record { position:relative; overflow:hidden; display:flex; flex-direction:column; color:#fff; background:radial-gradient(ellipse at 100% 0%, #423129 0%, transparent 55%),#202022; min-height:clamp(222px,32vh,357px) }
+.sz-record-head { align-items:baseline; flex-wrap:wrap; gap:4px 16px }
+.sz-record-head h2 { color:#f5f5f7; font-size:clamp(19px,1.55vw,25px) }
+.sz-record-head>span { color:#e9d8ce; font-size:14px }
+.sz-tally { display:flex; align-items:baseline; gap:clamp(20px,3.4vw,64px); margin:clamp(8px,1.7vh,22px) 0 clamp(12px,1.8vh,22px) }
+.sz-tally>div { display:grid; gap:4px }
+.sz-tally strong { font:730 clamp(48px,min(5.8vw,7.2vh),86px)/.95 Onest,sans-serif; letter-spacing:-.075em }
+.sz-tally>div:first-child strong { color:#ff8d4d }
+.sz-tally span { color:#e3e1df; font-size:15px }
+.sz-tally .sz-goals { margin-left:auto; align-self:flex-end }
+.sz-goals b { font:650 clamp(24px,2.6vw,40px)/1.1 var(--num); letter-spacing:-.07em }
+.sz-chart { margin:auto 0 0 }
+.sz-chart figcaption { font-size:12px; color:#d5d3d2 }
+.sz-bars { display:flex; gap:clamp(3px,.43vw,8px); height:clamp(35px,5.6vh,66px); position:relative; margin:3px 0 }
+.sz-bars::before { content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:#626063 }
+.sz-bars>span { flex:1; height:100%; position:relative }
+.sz-bars i { display:block; position:absolute; inset-inline:0; height:var(--height); min-height:2px; border-radius:2px }
+.sz-bars .up i { bottom:50%; background:#ff8d4d }
+.sz-bars .down i { top:50%; background:#aaa8ac }
+.sz-axis { display:flex; justify-content:space-between; color:#c5c3c3; font-size:11px }
+.sz-card-heading { margin-bottom:8px; min-height:44px }
+.sz-link { min-height:44px; display:inline-flex; gap:8px; align-items:center; color:#a33e0b; font-size:14px; font-weight:650; white-space:nowrap; padding:0 4px }
+.sz-link span { font:400 23px/1 Onest,sans-serif }
+.sz-link:hover { text-decoration:underline }
+html[data-theme="board"] .sz-link { color:#ff9a60 }
+.sz-recent { display:flex; flex-direction:column }
+.sz-recent-list { display:grid; grid-template-rows:repeat(3,1fr); flex:1 }
+.sz-match { display:grid; grid-template-columns:50px minmax(0,1fr) auto minmax(86px,auto); gap:16px; align-items:center; border-top:1px solid var(--line); padding:8px 0 }
+.sz-match time { font:500 13px var(--num); color:var(--ink2) }
+.sz-opponent { display:grid; gap:2px; font-size:17px; font-weight:700; letter-spacing:-.025em }
+.sz-opponent small { color:var(--ink2); font-size:12px; font-weight:450; letter-spacing:0 }
+.sz-score { font:700 clamp(20px,1.7vw,27px)/1.1 var(--num); letter-spacing:-.07em }
+.sz-outcome { color:var(--ink2); font-size:12px; text-align:right }
+.sz-win { color:var(--ink); font-weight:650 }
+.sz-win::before { content:""; display:inline-block; vertical-align:1px; width:6px; height:6px; margin-right:5px; background:var(--acc); border-radius:50% }
+.sz-leaders { grid-column:1/-1 }
+.sz-leader-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:10px }
+.sz-leader { padding-inline:clamp(18px,2.4vw,40px); border-left:1px solid var(--line); min-width:0 }
+.sz-leader:first-child { padding-left:0; border-left:0 }
+.sz-leader:last-child { padding-right:0 }
+.sz-leader h3 { font-size:15px; color:var(--ink2); font-weight:550; letter-spacing:0 }
+.sz-mark { font-size:clamp(36px,3.3vw,56px); letter-spacing:-.065em; font-weight:700; line-height:1.15; margin:4px 0 8px }
+.sz-mark small { margin-left:8px; font-size:15px; font-weight:500; color:var(--ink2); letter-spacing:0 }
+.sz-winners { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px }
+.sz-winners button { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-weight:650; font-size:14px; letter-spacing:-.015em; border-radius:8px; text-align:left }
+.sz-winners button:hover, .sz-table td button:hover { color:var(--btn) }
+.sz-portrait { display:inline-grid; place-items:center; vertical-align:middle; flex:none; width:40px; height:40px; position:relative; overflow:hidden; border-radius:50%; background:var(--tile); color:var(--ink2); font:600 11px var(--num) }
+.sz-portrait img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:grayscale(1) }
+.sz-directory { height:100%; max-height:max-content; display:flex; flex-direction:column; gap:8px; padding-block:16px; overflow:auto }
+.sz-tools { min-height:48px }
+.sz-on-ice-source { margin:0; flex:1; color:var(--ink2); font-size:13px; line-height:1.35 }
+.sz-group { background:var(--tile) }
+#seasonSearch { font:inherit; width:min(250px,42%); height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--line); background:var(--tile); color:var(--ink) }
+.sz-table-wrap { min-height:0; overflow:auto }
+.sz-table { border-collapse:separate; border-spacing:0 }
+.sz-table th { background:var(--sz-surface); border-bottom:1px solid var(--line); padding:0; color:var(--ink2); font:550 13px Onest,sans-serif; text-transform:none; letter-spacing:0 }
+.sz-table th:first-child, .sz-table td:first-child { text-align:left }
+.sz-table th button { min-height:44px; width:100%; padding:0 6px }
+.sz-table td { height:44px; font:550 16px var(--num) }
+.sz-table td button { display:flex; align-items:center; min-height:44px; width:100%; text-align:left; gap:12px; font-family:Onest,sans-serif }
+.sz-number { display:inline-block; min-width:45px; color:var(--ink2); font:500 12px var(--num) }
+.sz-table .sz-ranked { font-weight:750 }
+.sz-table th[aria-sort] { color:var(--ink) }
+.sz-pager { margin-top:auto; min-height:44px; display:flex; align-items:center; justify-content:flex-end; gap:4px; color:var(--ink2); font-size:14px }
+.sz-pager span { margin-right:12px }
+.sz-pager button { width:44px; height:44px; border-radius:10px; font-size:24px; background:var(--tile) }
+.sz-pager button:disabled { opacity:.4; cursor:default }
+.sz-secondary { color:var(--ink2); font-size:14px }
+.sz-match-list { min-height:0; overflow:auto }
+.sz-match-list .sz-match { grid-template-columns:minmax(100px,.65fr) minmax(150px,2fr) minmax(65px,.4fr) minmax(95px,.6fr) auto; min-height:48px; padding:1px 0 }
+.sz-match-list time { font:500 14px Onest,sans-serif }
+.sz-protocols { display:flex; gap:12px; align-items:center; margin-left:8px }
+.sz-protocols a { display:inline-flex; align-items:center; min-height:44px; padding:0 4px; color:var(--btn); font-size:14px; font-weight:650; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; border-radius:4px }
+.sz-protocols a[download] { color:var(--ink2); font-weight:500 }
+.sz-protocols a:focus-visible { outline:2px solid var(--btn) }
+.sz-empty { padding:16px; color:var(--ink2) }
+.sz-profile .sz-person { display:flex; gap:16px; align-items:center }
+.sz-person .sz-portrait { width:72px; height:72px; font-size:19px }
+.sz-person h2 { margin:4px 0 0 }
+.sz-profile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:24px 0 }
+.sz-profile-stats>div { display:grid; gap:4px; padding-top:10px; border-top:1px solid var(--line) }
+.sz-profile-stats span, .sz-profile footer { font-size:13px; color:var(--ink2) }
+.sz-profile-stats b { font:650 22px var(--num) }
+.sz-profile footer .btn { min-width:100px; min-height:44px }
+.sz-operator-panel { display:grid }
+.sz-operator-panel .sumv { grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) }
+.sz-operator-panel .tbl { overflow:auto; container-type:normal; --rh:30px }
+.sz-operator-panel .tbl th { height:44px; font-size:10px }
+.sz-operator-panel .tbl td { height:30px; font-size:13px }
+.sz-operator-panel .tbl td.l { font-size:14px }
+.sz-operator-panel .empty { align-self:start }
+@media (min-width:821px) and (max-height:740px) {
+  .sz-shell { padding-top:4px; gap:12px }
+  .sz-card,.sz-record { padding:16px 22px }
+  .sz-tally { margin:8px 0 12px }
+  .sz-leader-grid { margin-top:2px }
+  .sz-winners { gap:2px 10px }
+  .sz-winners button { font-size:13px }
+  .sz-winners .sz-portrait { width:34px; height:34px }
+}
+@media (max-width:1050px) {
+  .sz-head { grid-template-columns:minmax(0,1fr) auto; gap:10px }
+  .sz-nav { grid-column:1/-1; grid-row:2; justify-self:start }
+  .sz-export { grid-column:2; grid-row:1; align-self:center }
+}
+@media (max-width:820px) {
+  .season-active .top { gap:6px; flex-wrap:wrap }
+  .season-active .season-brand { flex:1; font-size:15px }
+  .season-active #sync { width:auto }
+  .season-active #theme { order:3 }
+  .season-active #tabs { order:4 }
+  .season-active #theme,.season-active #tabs { max-width:100% }
+  .season-active #tabs button { padding-inline:10px }
+  .sz-shell { padding:12px 0 4px; gap:14px; display:grid }
+  .sz-head { align-items:start; gap:12px }
+  .sz-export { padding:0 12px; font-size:14px }
+  .sz-nav { max-width:100%; flex-wrap:wrap; gap:1px }
+  .sz-nav button { padding:0 9px; font-size:13px }
+  .sz-overview { height:auto; grid-template-columns:1fr; overflow:visible }
+  .sz-card,.sz-record { padding:16px; border-radius:18px }
+  .sz-leaders { grid-column:1 }
+  .sz-leader-grid { grid-template-columns:1fr; gap:12px }
+  .sz-leader { padding:12px 0 0; border:0; border-top:1px solid var(--line) }
+  .sz-leader:first-child { border-top:0; padding-top:0 }
+  .sz-winners { gap:4px 12px }
+  .sz-card-heading { gap:8px }
+  .sz-match { gap:8px; grid-template-columns:40px minmax(0,1fr) auto minmax(67px,auto) }
+  .sz-match-list .sz-match { grid-template-columns:60px minmax(0,1fr) auto minmax(64px,auto); gap:0 8px; padding:8px 0 0 }
+  .sz-protocols { grid-column:2/-1; gap:12px; margin:0 }
+  .sz-protocols a { padding:0; font-size:13px }
+  .sz-match-list time, .sz-outcome { font-size:11px }
+  .sz-directory { height:auto; max-height:none }
+  .sz-table { min-width:580px }
+  .sz-profile-stats { gap:10px }
+  .sz-profile-stats b { font-size:17px }
+  .sz-operator-panel { display:block }
+}
+.sz-operator-panel .tbl .sz-pager { padding:4px 12px }
+@media (max-width:520px) {
+  .sz-tools { flex-wrap:wrap; gap:8px }
+  .sz-group { width:100%; gap:2px }
+  .sz-group button { flex:auto; padding:0 5px; font-size:14px }
+  #seasonSearch { flex:1 0 100%; width:100% }
+  .sz-tally .sz-goals span { max-width:84px; font-size:12px }
+}
+@media print {
+  .season-active .top, .sz-nav, .sz-link, .sz-pager, .sz-export { display:none }
+  .sz-shell, .sz-directory { height:auto; overflow:visible }
+  .sz-overview { height:auto; overflow:visible; print-color-adjust:exact; -webkit-print-color-adjust:exact }
+}
+
+body.at-start{overflow:auto;background:#202124;color:#f7f7f7}
+body.at-start .app{display:none}
+#startPage{min-height:100vh;min-height:100svh;font-family:Onest,Arial,sans-serif}
+.start-wrap{width:min(100%,720px);margin:0 auto;padding:clamp(28px,8vh,80px) clamp(20px,5vw,56px);box-sizing:border-box}
+.start-brand{display:flex;align-items:center;gap:14px;padding-bottom:24px;border-bottom:1px solid #525358;font-size:20px;font-weight:700}
+.start-brand img{width:60px;height:60px;object-fit:contain;filter:brightness(0) invert(1)}
+.start-brand span{display:grid;gap:2px}.start-brand b{font-size:14px;font-weight:500;color:#c4c5c8}
+.start-season{padding:clamp(28px,6vh,60px) 0 24px;border-bottom:1px solid #525358}
+.start-season h1{margin:0;font-size:clamp(32px,5vw,54px);line-height:1.08;letter-spacing:-.03em}
+#startCoverage{margin:12px 0 26px;color:#dedee0;font-size:16px}
+.start-download{min-height:52px;padding:12px 22px;background:#ff842e;color:#19191b;border:0;border-radius:8px;font:700 17px Onest,Arial,sans-serif;cursor:pointer}
+.start-download:hover{background:#ff994f}.start-download:disabled{opacity:.7;cursor:progress}
+#startStatus{margin:12px 0 0;color:#cbcbcf;font-size:14px;min-height:20px;line-height:1.45}
+#openMatch{display:inline-flex;align-items:center;gap:14px;min-height:48px;margin-top:12px;color:#f7f7f7;font-weight:600;text-decoration:none}
+#openMatch:hover{text-decoration:underline}#startPage :focus-visible{outline:3px solid #ffab6d;outline-offset:4px}
+
+</style>
 </head>
 <body>
+<script>
+const Q=new URLSearchParams(location.search);
+const START=Q.get('tab')==='start'||(location.protocol.startsWith('http')&&!Q.has('tab')&&!Q.has('k'));
+const VIEW=Q.get('view')||'';                 // ключ чтения → режим «Просмотр»
+if(Q.get('k')){
+  try{localStorage.setItem('lm_key',Q.get('k'))}catch(e){}
+  const address=new URL(location.href);
+  address.searchParams.delete('k');
+  if(!address.searchParams.has('tab'))address.searchParams.set('tab','input');
+  history.replaceState(null,'',address);
+}
+let WKEY='';try{WKEY=localStorage.getItem('lm_key')||''}catch(e){}
+if(START)document.body.classList.add('at-start');
+</script>
 <main id="startPage" hidden>
   <div class="start-wrap">
     <header class="start-brand"><img src="logos/382.png" alt=""><span>Челмет <b>Лист матча</b></span></header>
     <section class="start-season" aria-labelledby="seasonTitle">
       <h1 id="seasonTitle">Итоги сезона</h1>
       <p id="startCoverage"></p>
-      <button type="button" class="start-download" id="startDownload">Скачать итоги сезона в Excel</button>
-      <p id="startStatus" role="status"></p>
+      <button type="button" class="start-download" id="startDownload" disabled>Скачать итоги сезона в Excel</button>
+      <p id="startStatus" role="status">Загружаем данные сезона…</p>
     </section>
     <a id="openMatch" href="?tab=input">Открыть текущий матч <span aria-hidden="true">→</span></a>
   </div>
 </main>
+<script>
+if(START){
+  document.getElementById('startPage').hidden=false;
+  const link=new URL(location.href);link.search='';link.hash='';
+  if(VIEW)link.searchParams.set('view',VIEW);
+  link.searchParams.set('tab',VIEW?'sum':'input');
+  document.getElementById('openMatch').href=link.href;
+}
+</script>
 <div class="app">
   <div class="top">
     <div class="season-brand"><img src="logos/382.png" alt="">Лист матча</div>
@@ -374,25 +591,757 @@ html[data-theme="tiles"] .pc{background:#fff;box-shadow:inset 0 0 0 2px var(--in
 <div class="snack" id="snack"><span id="snackT"></span><button id="snackB"></button></div>
 
 <script src="season-history.js"></script>
-<script src="season-xlsx.js"></script>
-<script src="season-on-ice.js"></script>
-<script src="season-export.js"></script>
-<script src="season.js"></script>
-<script src="league-penalties.js"></script>
+<script>
+/* Выгрузка «Сезона» в XLSX. Содержимое книги формируется локально.
+   Строки 1–3 — название, источник и шапка. Первая строка данных — 4. */
+globalThis.seasonXlsxBlob = (() => {
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const relationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const packageRels = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const encode = new TextEncoder();
+  const crcTable = Uint32Array.from({length:256}, (_,byte) => {
+    let crc = byte;
+    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xEDB88320 : 0);
+    return crc >>> 0;
+  });
+
+  // ZIP, метод Store. Имена частей ASCII, XML в UTF-8. Даты файлов — 1 января 1980.
+  function archive(parts) {
+    const local = [], central = [];
+    let offset = 0, centralSize = 0;
+    for (const [name, xml] of parts) {
+      const filename = encode.encode(name);
+      const data = encode.encode(xmlHeader + xml);
+      let crc = 0xFFFFFFFF;
+      for (const byte of data) crc = crcTable[(crc ^ byte) & 255] ^ (crc >>> 8);
+      crc = (crc ^ 0xFFFFFFFF) >>> 0;
+      const header = new DataView(new ArrayBuffer(30));
+      header.setUint32(0, 0x04034B50, true);
+      header.setUint16(4, 20, true);
+      header.setUint16(12, 33, true);
+      header.setUint32(14, crc, true);
+      header.setUint32(18, data.length, true);
+      header.setUint32(22, data.length, true);
+      header.setUint16(26, filename.length, true);
+      local.push(header.buffer, filename, data);
+      const entry = new DataView(new ArrayBuffer(46));
+      entry.setUint32(0, 0x02014B50, true);
+      entry.setUint16(4, 20, true);
+      new Uint8Array(entry.buffer, 6, 26).set(new Uint8Array(header.buffer, 4));
+      entry.setUint32(42, offset, true);
+      central.push(entry.buffer, filename);
+      offset += 30 + filename.length + data.length;
+      centralSize += 46 + filename.length;
+    }
+    if (parts.length > 65535 || offset + centralSize > 0xFFFFFFFF)
+      throw new RangeError('Книга слишком велика для формата ZIP32.');
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054B50, true);
+    end.setUint16(8, parts.length, true);
+    end.setUint16(10, parts.length, true);
+    end.setUint32(12, centralSize, true);
+    end.setUint32(16, offset, true);
+    return new Blob([...local, ...central, end.buffer], {type:mime});
+  }
+  const escape = value => String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'\uFFFD').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+  // Excel интерпретирует _xHHHH_ как код символа даже внутри inlineStr.
+  const literal = value => escape(String(value).replace(/_x[0-9a-f]{4}_/gi, m=>'_x005F_'+m.slice(1))
+    .replace(/[\u0000-\u0008\u000B-\u000D\u000E-\u001F\uFFFE\uFFFF]/g,
+      c=>'_x'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0')+'_'));
+  function columnName(index) {
+    let name = '';
+    for (let i=index+1; i; i=Math.floor((i-1)/26)) name=String.fromCharCode(65+(i-1)%26)+name;
+    return name;
+  }
+  const formats = {date:4, duration:5, percent:6, decimal:7};
+  function cell(ref, style, value) {
+    if (value == null) return '';
+    const tag = '<c r="'+ref+'" s="'+style+'"';
+    if (typeof value === 'string') {
+      if (value.length > 32767) throw new RangeError('Слишком длинный текст в '+ref);
+      return tag+' t="inlineStr"><is><t xml:space="preserve">'+literal(value)+'</t></is></c>';
+    }
+    if (Number.isFinite(value)) return tag+'><v>'+value+'</v></c>';
+    if (typeof value === 'object' && typeof value.formula === 'string' && Number.isFinite(value.value))
+      return tag+'><f>'+escape(value.formula)+'</f><v>'+value.value+'</v></c>';
+    throw new TypeError('Неизвестное значение ячейки '+ref);
+  }
+  function worksheet(sheet) {
+    const {columns,rows}=sheet;
+    const links=[];
+    if (!columns.length || columns.length > 16384 || rows.length > 1048573)
+      throw new RangeError('Размер листа превышает возможности Excel.');
+    const letters=columns.map((_,i)=>columnName(i)), lastCol=letters[letters.length-1];
+    const lastRow=rows.length+3;
+    const cols=columns.map(({width},i)=>{
+      const size=Number.isFinite(width)?Math.max(1,Math.min(width,255)):18;
+      return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+size+'" customWidth="1"/>';
+    }).join('');
+    const heading=(n,height,content)=>'<row r="'+n+'" ht="'+height+'" customHeight="1">'+content+'</row>';
+    let bannerCount=1, bannerWidth=columns[0].width||18;
+    while(bannerCount<columns.length && bannerWidth+(columns[bannerCount].width||18)<=130){
+      bannerWidth+=columns[bannerCount++].width||18;
+    }
+    const bannerEnd=letters[bannerCount-1];
+    const merged=bannerCount<2?'':'<mergeCells count="2"><mergeCell ref="A1:'+bannerEnd+'1"/><mergeCell ref="A2:'+bannerEnd+'2"/></mergeCells>';
+    const banner=(n,value)=>cell('A'+n,n,value)+letters.slice(bannerCount).map(l=>'<c r="'+l+n+'" s="'+n+'"/>').join('');
+    const body=rows.map((row,i)=>{
+      if(row.length>columns.length) throw new RangeError('Лишние значения в строке '+(i+4));
+      const n=i+4, stripe=i%2===0;
+      let height=24;
+      const content=columns.map((col,j)=>{
+        const v=row[j],ref=letters[j]+n;
+        let style=formats[col.format]||0, value=v;
+        if(v && typeof v.hyperlink==='string' && typeof v.text==='string'){
+          if(!/^https:\/\//.test(v.hyperlink)) throw new TypeError('Неверный адрес ссылки в '+ref);
+          links.push({ref,target:v.hyperlink,id:'rId'+(links.length+1)});
+          style=8;value=v.text;
+        }
+        if(typeof value==='string')height=Math.max(height,8+16*Math.ceil(value.length/Math.max(1,(col.width||18)-5)));
+        if(stripe)style=style===0?9:style+6;
+        return value==null?(stripe?'<c r="'+ref+'" s="'+style+'"/>':''):cell(ref,style,value);
+      }).join('');
+      return heading(n,Math.min(height,409),content);
+    }).join('');
+    const players=['Игрок','Вратарь'].includes(columns[0].label);
+    const pane=players?'bottomRight':'bottomLeft',first=players?'B4':'A4';
+    const hyperlinks=links.length?'<hyperlinks>'+links.map(l=>'<hyperlink ref="'+l.ref+'" r:id="'+l.id+'"/>').join('')+'</hyperlinks>':'';
+    const xml='<worksheet xmlns="'+spreadsheet+'" xmlns:r="'+relationships+'"><sheetPr><tabColor rgb="FFFF781C"/></sheetPr>'+
+      '<dimension ref="A1:'+lastCol+lastRow+'"/><sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="'+(columns.length>=12?90:100)+'">'+
+      '<pane '+(players?'xSplit="1" ':'')+'ySplit="3" topLeftCell="'+first+'" activePane="'+pane+'" state="frozen"/>'+
+      (players?'<selection pane="topRight" activeCell="B1" sqref="B1"/><selection pane="bottomLeft" activeCell="A4" sqref="A4"/>':'')+
+      '<selection pane="'+pane+'" activeCell="'+first+'" sqref="'+first+'"/></sheetView></sheetViews>'+
+      '<sheetFormatPr defaultRowHeight="24"/><cols>'+cols+'</cols><sheetData>'+
+      heading(1,38,banner(1,sheet.title||sheet.name))+heading(2,Math.max(32,14+16*Math.ceil((sheet.subtitle||'').length/Math.max(1,bannerWidth-10))),banner(2,sheet.subtitle||''))+
+      heading(3,46,columns.map((c,j)=>cell(letters[j]+'3',['Плюсы','Минусы'].includes(c.label)?15:3,c.label)).join(''))+body+
+      '</sheetData><autoFilter ref="A3:'+lastCol+lastRow+'"/>'+merged+hyperlinks+'</worksheet>';
+    return {xml,links};
+  }
+  function styles() {
+    const font=(size,color,bold,underline=false)=>'<font>'+(bold?'<b/>':'')+(underline?'<u/>':'')+'<sz val="'+size+'"/><color rgb="'+color+'"/><name val="Arial"/></font>';
+    const fill=color=>'<fill><patternFill patternType="solid"><fgColor rgb="'+color+'"/><bgColor indexed="64"/></patternFill></fill>';
+    const xf=(fontId,fillId,borderId,numFmtId)=>'<xf xfId="0" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" numFmtId="'+numFmtId+'" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>';
+    return '<styleSheet xmlns="'+spreadsheet+'"><numFmts count="4">'+
+      [[164,'dd.mm.yyyy'],[165,'[m]:ss'],[166,'0.0%'],[167,'0.0']].map(([id,fmt])=>'<numFmt numFmtId="'+id+'" formatCode="'+fmt+'"/>').join('')+
+      '</numFmts><fonts count="6">'+font(11,'FF24262B',false)+font(17,'FFFFFFFF',true)+font(10,'FFDADDE1',false)+font(11,'FFFFFFFF',true)+font(11,'FF99440C',false,true)+font(11,'FF27292E',true)+'</fonts>'+
+      '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('FF27292E')+fill('FF35383D')+fill('FFF3F4F5')+fill('FFFFC18E')+'</fills>'+
+      '<borders count="2"><border/><border><bottom style="medium"><color rgb="FFFF781C"/></bottom></border></borders>'+
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+      '<cellXfs count="16">'+xf(0,0,0,0)+xf(1,2,0,0)+xf(2,2,0,0)+xf(3,3,1,0)+
+      [164,165,166,167].map(id=>xf(0,0,0,id)).join('')+xf(4,0,0,0)+
+      [0,164,165,166,167].map(id=>xf(0,4,0,id)).join('')+xf(4,4,0,0)+xf(5,5,1,0)+'</cellXfs>'+
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  }
+  const rel=(id,type,target,external=false)=>'<Relationship Id="'+id+'" Type="'+type+'" Target="'+escape(target)+'"'+(external?' TargetMode="External"':'')+'/>';
+  const rels=entries=>'<Relationships xmlns="'+packageRels+'">'+entries.join('')+'</Relationships>';
+  return function seasonXlsxBlob(sheets) {
+    if (!Array.isArray(sheets)||!sheets.length) throw new TypeError('Нужен хотя бы один лист.');
+    const unique=new Set();
+    for(const {name} of sheets){
+      if(typeof name!=='string'||!name.trim()||name.length>31||/[\\/:*?\[\]\u0000-\u001F]/.test(name)||/^'|'$/.test(name)||unique.has(name.toLowerCase()))
+        throw new Error('Недопустимое или повторное имя листа: '+name);
+      unique.add(name.toLowerCase());
+    }
+    const book='<workbook xmlns="'+spreadsheet+'" xmlns:r="'+relationships+'"><bookViews><workbookView/></bookViews><sheets>'+
+      sheets.map((s,i)=>'<sheet name="'+literal(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+
+      '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>';
+    const override=(name,type)=>'<Override PartName="/'+name+'" ContentType="'+type+'"/>';
+    const officeType='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    const types='<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+      override('xl/workbook.xml',officeType+'sheet.main+xml')+override('xl/styles.xml',officeType+'styles+xml')+
+      override('docProps/core.xml','application/vnd.openxmlformats-package.core-properties+xml')+
+      sheets.map((_,i)=>override('xl/worksheets/sheet'+(i+1)+'.xml',officeType+'worksheet+xml')).join('')+'</Types>';
+    const metadata='<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">'+
+      '<dc:creator>Лист матча</dc:creator><dc:title>'+escape(sheets[0].title||sheets[0].name)+'</dc:title><dc:description>'+
+      escape([...new Set(sheets.map(s=>s.subtitle).filter(Boolean))].join('\n'))+'</dc:description></cp:coreProperties>';
+    const parts=[
+      ['[Content_Types].xml',types],
+      ['_rels/.rels',rels([rel('rId1',relationships+'/officeDocument','xl/workbook.xml'),rel('rId2',packageRels+'/metadata/core-properties','docProps/core.xml')])],
+      ['docProps/core.xml',metadata],['xl/workbook.xml',book],['xl/styles.xml',styles()],
+      ['xl/_rels/workbook.xml.rels',rels([...sheets.map((_,i)=>rel('rId'+(i+1),relationships+'/worksheet','worksheets/sheet'+(i+1)+'.xml')),rel('rIdStyles',relationships+'/styles','styles.xml')])]
+    ];
+    sheets.forEach((sheet,i)=>{
+      const {xml,links}=worksheet(sheet);
+      const filename='sheet'+(i+1)+'.xml';
+      parts.push(['xl/worksheets/'+filename,xml]);
+      if(links.length) parts.push(['xl/worksheets/_rels/'+filename+'.rels',
+        rels(links.map(l=>rel(l.id,relationships+'/hyperlink',l.target,true)))]);
+    });
+    return archive(parts);
+  };
+})();
+
+</script>
+<script>
+/* Отметки оператора после среза Дениса. Все сочетания составов учитываются. */
+function seasonOnIceMatch(match, players) {
+  const normalize = name => String(name || '').trim().toLowerCase().replace(/ё/g,'е');
+  const roster = new Map();
+  const usedNumbers = new Set(match.ev.filter(e=>e.n!=null).map(e=>Number(e.n)));
+  for (const player of match.roster) {
+    if (player.pos === 'в' || (player.out && !usedNumbers.has(Number(player.n)))) continue;
+    const number = Number(player.n);
+    if (roster.has(number)) throw new Error('Повтор номера в составе оператора');
+    // Сверяем личность с историей ВХЛ. Ни номер на майке, ни произвольный ID
+    // из импортированного матча сами по себе не устанавливают игрока.
+    const name = normalize(player.name);
+    const candidates = players.filter(p=>name && (normalize(p.name)===name || normalize(p.name).split(' ')[0]===name));
+    let known;
+    if (player.id != null) {
+      known = candidates.find(p=>p.id===Number(player.id));
+    } else {
+      const withNumber = candidates.filter(p=>Number(p.n)===number);
+      if (withNumber.length===1) known=withNumber[0];
+      else if (candidates.length===1 && normalize(candidates[0].name)===name) known=candidates[0];
+    }
+    roster.set(number,known?.id);
+  }
+  const result = {byId:{},incompleteGoals:0,unmatchedMarks:0};
+  const stats = id => result.byId[id] || (result.byId[id]={plus:0,minus:0});
+  const marks = new Map();
+  for (const e of match.ev) {
+    if (e.k !== 'pm' || e.gid == null || e.n == null) continue;
+    if (!marks.has(e.gid)) marks.set(e.gid,[]);
+    marks.get(e.gid).push(e);
+  }
+  for (const goal of match.ev) {
+    if (goal.p < 1 || goal.p > 4 || !['g','ga'].includes(goal.k)) continue;
+    const field = goal.k === 'g' ? 'plus' : 'minus';
+    const sign = field === 'plus' ? 1 : -1;
+    const onIce = new Set((marks.get(goal.gid)||[])
+      .filter(e=>e.v===sign && e.p===goal.p).map(e=>Number(e.n)));
+    const count = /^([3-6])x[3-6]$/.exec(goal.sit || '');
+    if (!count || onIce.size!==Number(count[1])) result.incompleteGoals++;
+    for (const n of onIce) {
+      const id = roster.get(n);
+      if (id != null) stats(id)[field]++;
+      else result.unmatchedMarks++;
+    }
+  }
+  return result;
+}
+
+async function loadSeasonOnIce(history, operator, request) {
+  const through = history?.onIceBaseline?.through;
+  if (!through) return null;
+  const total = {through,asOf:through,matchCount:0,byId:{},incompleteGoals:0,unmatchedMarks:0};
+  const iso = date => {
+    const parts = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(date||'');
+    return parts ? parts[3]+'-'+parts[2].padStart(2,'0')+'-'+parts[1].padStart(2,'0') : '';
+  };
+  const seenIds = new Set(), fixtures = new Map();
+  const eligible = [];
+  for (const row of operator.matches) {
+    const date = iso(row.date);
+    if (row.why || date<=through || seenIds.has(row.id)) continue;
+    seenIds.add(row.id);
+    eligible.push(row);
+  }
+  // Записи могут быть исправлены или удалены. Каждый расчёт собирается заново.
+  // Ограничиваем число одновременных обращений к веб-приложению таблицы.
+  for (let i=0;i<eligible.length;i+=3) {
+    const batch = await Promise.all(eligible.slice(i,i+3).map(async row=>{
+      const {match} = await request({op:'get',id:row.id});
+      if (match?.id!==row.id || iso(match.date)!==iso(row.date) || !Array.isArray(match.ev) || !Array.isArray(match.roster)) {
+        throw new Error('Журнал оператора изменился во время загрузки');
+      }
+      // Между op:season и op:get оператор мог очистить матч, убрать период
+      // или заменить журнал. Повторяем правила полноты действующего приёмника.
+      const periods = new Set(match.ev.map(e=>e.p));
+      if ((row.away && row.away!==match.away) || match.ev.some(e=>e.src && e.src!=='ввод') ||
+          ![1,2,3].every(p=>periods.has(p))) {
+        throw new Error('Журнал оператора больше не соответствует расчёту сезона');
+      }
+      const fixture = [iso(match.date),match.home,match.away].map(x=>String(x||'').trim().toLowerCase()).join('|');
+      return {date:iso(match.date),fixture,delta:seasonOnIceMatch(match,history.players)};
+    }));
+    for (const {date,fixture,delta} of batch) {
+      // Повторная запись того же матча под другим ID не прибавляется дважды.
+      const signature = JSON.stringify(delta);
+      if (fixtures.has(fixture)) {
+        if (fixtures.get(fixture)!==signature) throw new Error('Различающиеся журналы одного матча');
+        continue;
+      }
+      fixtures.set(fixture,signature);
+      total.matchCount++;
+      if (date>total.asOf) total.asOf=date;
+      total.incompleteGoals+=delta.incompleteGoals;
+      total.unmatchedMarks+=delta.unmatchedMarks;
+      for (const [id,stats] of Object.entries(delta.byId)) {
+        const entry = total.byId[id] || (total.byId[id]={plus:0,minus:0});
+        entry.plus+=stats.plus;
+        entry.minus+=stats.minus;
+      }
+    }
+  }
+  return total;
+}
+
+/* Сводка Дениса уже включает все матчи по through. Дополнение рассчитано
+   только по более поздним журналам. null означает неизвестное число. */
+function seasonOnIceTotals(history, operator, playerId) {
+  const baseline = history?.onIceBaseline;
+  const base = baseline?.byId?.[playerId];
+  const journal = operator?.onIce;
+  const delta = baseline && journal?.through === baseline.through ? journal.byId?.[playerId] : undefined;
+  function count(side) {
+    const start = base?.[side];
+    if (!Number.isSafeInteger(start) || start < 0) return null;
+    if (!delta) return start;
+    const extra = delta[side];
+    return Number.isSafeInteger(extra) && extra >= 0 ? start + extra : null;
+  }
+  return {plus:count('plus'), minus:count('minus')};
+}
+
+function seasonOnIceSource(history, operator) {
+  const through = history?.onIceBaseline?.through;
+  if (!through) return 'Плюсы и минусы · нет данных';
+  const day = iso => iso.split('-').reverse().join('.');
+  const parts = ['Плюсы и минусы · сводка Дениса по '+day(through)];
+  const journal = operator?.onIce;
+  if (journal?.through === through && journal.matchCount > 0) {
+    parts.push('журнал по '+day(journal.asOf));
+    if (journal.incompleteGoals) parts.push('есть голы с неполным составом на льду');
+    if (journal.unmatchedMarks) parts.push('есть отметки без установленного игрока');
+  }
+  if (operator?.onIceError) parts.push('новые матчи оператора не сверены');
+  return parts.join(' · ');
+}
+
+</script>
+<script>
+/* Данные книги сезона. У протоколов ВХЛ и журнала оператора разный охват. */
+function seasonExportSheets(history, operator, at) {
+  const sheets = [];
+  const official = history?.matches?.length > 0;
+  if (!official && !operator) return sheets;
+
+  const col = (label, width, format) => ({label, width, ...(format ? {format} : {})});
+  const position = {н:'Нападающий', з:'Защитник', в:'Вратарь'};
+  const skaterGroups = official ? [
+    ['Нападающие',history.players.filter(p => p.pos === 'н')],
+    ['Защитники',history.players.filter(p => p.pos === 'з')]
+  ] : [];
+  const day = 86400000;
+  const duration = seconds => Number.isFinite(seconds) ? seconds / 86400 : null;
+  const ratio = (n, d) => Number.isFinite(n) && Number.isFinite(d) && d > 0 ? n / d : null;
+  const formula = (expression, value) => Number.isFinite(value) ? {formula:expression, value} : null;
+  // В сводке ВХЛ среднее время указывается с точностью до целой секунды вниз.
+  const averageIce = (p, time, games) => formula(
+    'IFERROR(INT(ROUND('+time+'*86400,0)/'+games+')/86400,"")',
+    p.gp > 0 ? duration(Math.floor(p.toi/p.gp)) : null);
+  const sheet = (name, title, subtitle, columns, rows) => sheets.push({name, title, subtitle, columns, rows});
+  function protocolLink(match) {
+    const id = /^https:\/\/www\.vhlru\.ru\/report\/[1-9]\d*\/\?idgame=([1-9]\d*)$/.exec(match.protocolUrl)?.[1];
+    return id && id === String(match.id) ? {text:'Открыть протокол ВХЛ',hyperlink:match.protocolUrl} : null;
+  }
+  function excelDate(value) {
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const ru = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
+    if (!iso && !ru) return null;
+    const [,y,m,d] = iso || [null,ru[3],ru[2],ru[1]];
+    const dt = new Date(Date.UTC(+y,+m-1,+d));
+    if (dt.getUTCDate() !== +d || dt.getUTCMonth() !== +m-1) return null;
+    return (dt.getTime() - Date.UTC(1899,11,30)) / day;
+  }
+  const prettyDate = iso => iso.split('-').reverse().join('.');
+  const leagueSource = official ? 'Официальные протоколы ВХЛ · ' + prettyDate(history.start) + ' — ' + prettyDate(history.asOf) : '';
+  const fetched = at && Number.isFinite(new Date(at).getTime()) ? new Date(at).toLocaleString('ru-RU',{
+    day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit',
+    timeZone:'Asia/Yekaterinburg'
+  }) + ' по Челябинску' : '';
+  const operatorSource = 'Журнал оператора' + (fetched ? ' · получено ' + fetched : '');
+  const overview = [];
+  if (official) {
+    const games = history.matches, wins = games.filter(m => m.goalsFor > m.goalsAgainst).length;
+    const total = key => games.reduce((sum,m) => sum + m[key], 0);
+    overview.push(['Матчи ВХЛ',games.length,leagueSource],['Победы',wins,null],['Поражения',games.length-wins,null],
+      ['Заброшено шайб',total('goalsFor'),'По итоговым счетам, включая решающий буллит'],
+      ['Пропущено шайб',total('goalsAgainst'),'По итоговым счетам, включая решающий буллит'],
+      ['Полевые игроки',history.players.length,'Выходили на лёд за «Челмет»'],
+      ...skaterGroups.map(([name,players]) => [name,players.length,'Амплуа по последнему сыгранному матчу']),
+      ['Вратари',history.goalies.length,'Выходили на лёд за «Челмет»']);
+    for (const [key,label] of [['pts','Лидеры по очкам'],['g','Лидеры по голам'],['a','Лидеры по передачам']]) {
+      const candidates = key === 'a' ? [...history.players,...history.goalies.filter(p => Number.isFinite(p.a))] : history.players;
+      const best = Math.max(...candidates.map(p => p[key]));
+      if (best > 0) overview.push([label,best,candidates.filter(p => p[key] === best).map(p => p.name).join(', ')]);
+    }
+  } else {
+    overview.push(['Протоколы ВХЛ',null,'Данные ВХЛ недоступны']);
+  }
+  overview.push(['Данные оператора',operator?.n ?? null,operator
+    ? 'Матчи в отдельном расчёте журнала. ' + operatorSource
+    : 'Данные журнала недоступны']);
+  sheet('Обзор','Челмет · ' + (official ? 'сезон ' + history.season : 'журнал оператора'),
+    official ? leagueSource : operatorSource,
+    [col('Показатель',24),col('Значение',14),col('Подробности',76)],overview);
+
+  if (official) {
+    sheet('Матчи','Челмет · матчи сезона',leagueSource + ' · счёт со стороны «Челмета»',
+      [col('Дата',15,'date'),col('Соперник',27),col('Площадка',17),col('Заброшено',15),
+       col('Пропущено',15),col('Результат',18),col('Решение матча',24),col('ID протокола ВХЛ',21),
+       col('Протокол ВХЛ',27)],
+      history.matches.map(m => [excelDate(m.date),m.opponent,m.home ? 'Дома' : 'В гостях',m.goalsFor,m.goalsAgainst,
+        m.goalsFor > m.goalsAgainst ? 'Победа' : 'Поражение',
+        ({'':'Основное время','Б':'Буллиты','ОТ':'Овертайм'})[m.finish] ?? m.finish,m.id,protocolLink(m)]));
+
+    const skaterColumns = [col('Игрок',30),col('№',9),col('Амплуа',18),col('Матчи',12),col('Голы',12),col('Передачи',14),
+       col('Очки',12),col('Плюсы',14),col('Минусы',14),col('Броски в створ',19),col('Штраф, мин',16),col('Силовые приёмы',21),
+       col('Блоки',12),col('Вбрасывания',17),col('Выиграно вбрасываний',25),col('Доля выигранных',22,'percent'),
+       col('Смены',12),col('Время на льду',20,'duration'),col('Время за матч',20,'duration'),col('ID игрока ВХЛ',18)];
+    const skaterSource = leagueSource + ' · номер по последнему сыгранному матчу · ' + seasonOnIceSource(history, operator);
+    for (const [name,players] of skaterGroups) {
+      const rows = players.map((p,i) => {
+        const r=i+4;
+        const {plus, minus} = seasonOnIceTotals(history, operator, p.id);
+        return [p.name,p.n,position[p.pos],p.gp,p.g,p.a,formula('E'+r+'+F'+r,p.pts),
+          plus ?? 'Нет данных',minus ?? 'Нет данных',p.sog,p.pim,p.hit,p.bl,
+          p.fo,p.fow,formula('IFERROR(O'+r+'/N'+r+',"")',ratio(p.fow,p.fo)),p.shifts,duration(p.toi),
+          averageIce(p,'R'+r,'D'+r),p.id];
+      });
+      sheet(name,'Челмет · ' + name.toLowerCase(),skaterSource,skaterColumns,rows);
+    }
+    sheet('Вратари','Челмет · вратари',leagueSource + ' · номер по последнему сыгранному матчу',
+      [col('Вратарь',30),col('№',9),col('Матчи',12),col('Броски по воротам',22),col('Пропущено',16),
+       col('Отражено',15),col('Доля отражённых',22,'percent'),col('Время на льду',20,'duration'),
+       col('Время за матч',20,'duration'),col('ID игрока ВХЛ',18),col('Передачи',14),col('Штраф, мин',16)],
+      history.goalies.map((p,i) => {
+        const r=i+4;
+        return [p.name,p.n,p.gp,p.shots,p.ga,p.sv,formula('IFERROR(F'+r+'/D'+r+',"")',ratio(p.sv,p.shots)),
+          duration(p.toi),averageIce(p,'H'+r,'C'+r),p.id,p.a??null,p.pim??null];
+      }));
+  }
+  if (!operator) return sheets;
+
+  const matches = operator.matches || [];
+  const source = operatorSource + ' · матчей в расчёте: ' + operator.n + ' · ноль означает отсутствие записанного действия';
+  const measures = [
+    ['fw','Выиграно вбрасываний'],['fl','Проиграно вбрасываний'],['sh','Броски в створ'],
+    ['g','Голы'],['a','Передачи'],['bl','Блоки'],['hit','Силовые приёмы'],['to','Потери шайбы'],['pen','Штраф, мин']
+  ];
+  const teamMeasures = [...measures,['ga','Пропущено шайб']];
+  if (operator.n > 0) {
+    const team = operator.team.t;
+    sheet('Оператор — команда','Журнал оператора · команда',source,
+      [col('Показатель',27),col('Всего',14),col('В среднем за матч',23,'decimal')],
+      teamMeasures.map(([key,label]) => [label,team[key],ratio(team[key],operator.n)]));
+
+    function playerSheet(name, title, average, last) {
+      const fmt = average ? 'decimal' : undefined;
+      const columns = [col('Игрок',28),col('№',9),col('Амплуа',18),col('Матчи в заявке оператора',29),
+        ...measures.map(([,label]) => col(label,Math.max(13,label.length+4),fmt)),
+        col('Доля выигранных вбрасываний',31,'percent'),col('Плюсы',13,fmt),col('Минусы',13,fmt)];
+      const rows = [];
+      for (const p of operator.players || []) {
+        const games = last ? p.gp5 : p.gp, t = last ? p.t5 : p.t;
+        if (!games || !t) continue;
+        const value = n => average ? ratio(n,games) : n;
+        const recorded = t.pmc > 0 && Number.isFinite(t.pm);
+        rows.push([p.name,p.n,position[p.pos],games,...measures.map(([key]) => value(t[key])),
+          ratio(t.fw,t.fw+t.fl),recorded ? value((t.pmc+t.pm)/2) : null,
+          recorded ? value((t.pmc-t.pm)/2) : null]);
+      }
+      const note = last ? 'Последние пять учтённых матчей команды' : source;
+      const subtitle = average ? note + ' · в среднем за матч в заявке оператора' : note;
+      sheet(name,title,last ? subtitle + ' · ' + operatorSource : subtitle,columns,rows);
+    }
+    playerSheet('Оператор — игроки','Журнал оператора · суммы по игрокам',false,false);
+    playerSheet('Оператор — средние','Журнал оператора · средние игрока за матч',true,false);
+    if (operator.n > 5) {
+      playerSheet('Оператор — последние 5','Журнал оператора · форма игроков за последние пять матчей',true,true);
+    }
+
+    const periods = [];
+    for (const [p,stats] of Object.entries(operator.team.per || {})) {
+      // Приёмник создаёт нулевую строку ОТ даже для матчей, завершившихся в основное время.
+      if (p === '4' && !teamMeasures.some(([key]) => stats[key] > 0)) continue;
+      periods.push([p === '4' ? 'Овертайм' : p+'-й период',stats]);
+    }
+    periods.push(['Весь матч',team]);
+    const periodRows = [];
+    for (const [period,stats] of periods) {
+      for (const [key,label] of teamMeasures) {
+        periodRows.push([period,label,stats[key],ratio(stats[key],operator.n),
+          key === 'fw' ? ratio(stats.fw,stats.fw+stats.fl) : null]);
+      }
+    }
+    sheet('Оператор — периоды','Журнал оператора · команда по периодам',source,
+      [col('Период',20),col('Показатель',28),col('Всего',14),col('На один учтённый матч',27,'decimal'),
+       col('Доля выигранных вбрасываний',32,'percent')],periodRows);
+  }
+  sheet('Оператор — матчи','Журнал оператора · матчи и охват',source,
+    [col('Дата',15,'date'),col('Соперник',27),col('Площадка',17),col('Счёт в журнале',20),
+     col('В расчёте',16),col('Причина исключения',39),col('ID записи',24)],
+    matches.map(m => [excelDate(m.date),m.away,({ДОМА:'Дома',ВЫЕЗД:'В гостях'})[m.venue] ?? m.venue,
+      m.score,m.why ? 'Нет' : 'Да',m.why || null,m.id]));
+  return sheets;
+}
+
+</script>
+<script>
+/* Статистика ВХЛ собрана по уникальным протоколам. Журнал оператора имеет собственный расчёт. */
+const seasonScreen = (() => {
+  const pages = {overview:'Обзор', players:'Игроки', matches:'Матчи', operator:'Данные оператора'};
+  const groups = {forwards:{label:'Нападающие',pos:'н'},defenders:{label:'Защитники',pos:'з'},goalies:{label:'Вратари',pos:'в'}};
+  const section = new URLSearchParams(location.search).get('section');
+  const state = {page:Object.hasOwn(pages,section)?section:'overview', group:'forwards', sort:'pts', descending:true, offset:0, query:''};
+  const history = () => window.SEASON_HISTORY;
+  const date = (iso, month='long') => new Intl.DateTimeFormat('ru-RU',{day:'numeric',month,timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
+  const countWord = (n, forms) => forms[n%10===1&&n%100!==11?0:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?1:2];
+  const gameCount = n => n+' '+countWord(n,['матч','матча','матчей']);
+  const signed = n => n>0?'+'+n:String(n).replace('-','−');
+  const percent = (n,total) => total?(100*n/total).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%':'—';
+  const clock = seconds => Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  const position = {н:'Нападающий',з:'Защитник',в:'Вратарь'};
+  const pageSize = () => innerHeight < 760 || innerWidth <= 820 ? 6 : innerHeight < 900 ? 8 : 10;
+  const shotsSaved = p => p.shots?p.sv/p.shots:null;
+
+  function portrait(p) {
+    const photo = PHOTOS && cById(p.id)?.ph;
+    return `<span class="sz-portrait"><span>№ ${p.n}</span>${photo?`<img src="photos/${p.id}.jpg" alt="" onerror="this.remove()">`:''}</span>`;
+  }
+  function showName(p) {
+    const [surname,...rest] = p.name.split(' ');
+    return esc(rest.concat(surname).join(' '));
+  }
+  function matchRow(m, full=false) {
+    const won = m.goalsFor > m.goalsAgainst;
+    const shortDate = m.date.slice(8)+'.'+m.date.slice(5,7);
+    const teams=[['Челмет',m.goalsFor],[m.opponent,m.goalsAgainst]];
+    if(!m.home)teams.reverse();
+    const title=teams.map(([name])=>esc(name)).join(' — ');
+    const score=teams.map(([,goals])=>goals).join(':');
+    const description=title+' · '+date(m.date);
+    const protocol = full && m.protocolUrl ? `<div class="sz-protocols">
+      <a data-season-protocol href="${esc(m.protocolUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Протокол ВХЛ: ${description} (в новой вкладке)">Протокол ВХЛ</a>
+      <a data-season-attachment href="protocols/${m.id}.html" download="${title} — ${m.date}.html" aria-label="Скачать копию протокола: ${description}">Скачать копию</a>
+    </div>` : '';
+    return `<div class="sz-match">
+      <time datetime="${m.date}">${full?date(m.date):shortDate}</time>
+      <span class="sz-opponent">${title}<small>${m.home?'Дома':'В гостях'}</small></span>
+      <span class="sz-score" aria-label="${title}, счёт ${score}">${score}</span>
+      <span class="sz-outcome ${won?'sz-win':''}">${won?'Победа':'Поражение'}${m.finish?' · '+esc(m.finish):''}</span>${protocol}
+    </div>`;
+  }
+  function resultsChart(matches) {
+    const scale = Math.max(1,...matches.map(m=>Math.abs(m.goalsFor-m.goalsAgainst)));
+    return `<figure class="sz-chart"><figcaption>Разница шайб по матчам</figcaption><div class="sz-bars" aria-hidden="true">${matches.map(m=>{
+      const diff=m.goalsFor-m.goalsAgainst;
+      return `<span class="${diff>0?'up':'down'}" title="${date(m.date)} · ${esc(m.opponent)} · ${signed(diff)}"><i style="--height:${Math.abs(diff)/scale*48}%"></i></span>`;
+    }).join('')}</div><div class="sz-axis"><span>${date(matches[0].date)}</span><span>${date(matches[matches.length-1].date)}</span></div></figure>`;
+  }
+  function leaderCard(label,key) {
+    const h = history();
+    const players = key==='a' ? [...h.players,...h.goalies.filter(p=>Number.isFinite(p.a))] : h.players;
+    const best = Math.max(...players.map(p=>p[key]));
+    const leaders = players.filter(p=>p[key]===best && best>0);
+    const titles = {pts:['очко','очка','очков'],g:['гол','гола','голов'],a:['передача','передачи','передач']};
+    return `<section class="sz-leader"><h3>${label}</h3>${leaders.length?`<div class="sz-mark">${best}<small>${countWord(best,titles[key])}</small></div>
+      <div class="sz-winners">${leaders.map(p=>`<button data-season-player="${p.id}">${portrait(p)}<span>${showName(p)}</span></button>`).join('')}</div>`:'<p>Нет данных</p>'}</section>`;
+  }
+  function overview(h) {
+    const games = h.matches, wins = games.filter(m=>m.goalsFor>m.goalsAgainst).length;
+    const goals = games.reduce((s,m)=>[s[0]+m.goalsFor,s[1]+m.goalsAgainst],[0,0]);
+    return `<div class="sz-overview"><section class="sz-record">
+      <div class="sz-record-head"><h2>${gameCount(games.length)} ВХЛ</h2>${Number.isInteger(SEASON.data?.n)?`<span>Журнал оператора — ${gameCount(SEASON.data.n)}</span>`:''}</div>
+      <div class="sz-tally"><div><strong>${wins}</strong><span>${countWord(wins,['победа','победы','побед'])}</span></div>
+      <div><strong>${games.length-wins}</strong><span>${countWord(games.length-wins,['поражение','поражения','поражений'])}</span></div>
+      <div class="sz-goals"><b>${goals[0]}:${goals[1]}</b><span>шайбы с учётом буллитов</span></div></div>
+      ${resultsChart(games)}</section>
+      <section class="sz-recent sz-card"><div class="sz-card-heading"><h2>Последние матчи</h2><button class="sz-link" data-season-page="matches">Все матчи <span aria-hidden="true">›</span></button></div>
+      <div class="sz-recent-list">${games.slice(-3).reverse().map(m=>matchRow(m)).join('')}</div></section>
+      <section class="sz-leaders sz-card"><div class="sz-card-heading"><h2>Лидеры команды</h2><button class="sz-link" data-season-page="players">Все игроки <span aria-hidden="true">›</span></button></div>
+      <div class="sz-leader-grid">${leaderCard('По очкам','pts')}${leaderCard('По голам','g')}${leaderCard('По передачам','a')}</div></section></div>`;
+  }
+
+  const skaterCols = [['gp','Игры'],['g','Голы'],['a','Передачи'],['pts','Очки'],['sog','Броски в створ'],['plus','Плюсы'],['minus','Минусы']];
+  const goalieCols = [['gp','Игры'],['toi','Игровое время, мин:с'],['shots','Броски по воротам'],['ga','Пропущено'],['sv','Отражено'],['pct','% отражённых']];
+  const departedGoalies = new Set([38463]); // Савелий Шерстнев. Матчи за «Челмет» остаются в истории.
+  const readValue = (p,key) => key==='pct'?shotsSaved(p):p[key];
+  function pageSlice(rows) {
+    const size=pageSize(), last=Math.max(0,Math.ceil(rows.length/size)-1);
+    state.offset=Math.min(state.offset,last);
+    const start=state.offset*size;
+    const pager = rows.length>size?`<div class="sz-pager"><span>${start+1}–${Math.min(start+size,rows.length)} из ${rows.length}</span><button data-season-step="-1" aria-label="Предыдущая страница" ${state.offset===0?'disabled':''}>‹</button><button data-season-step="1" aria-label="Следующая страница" ${state.offset===last?'disabled':''}>›</button></div>`:'';
+    return {visible:rows.slice(start,start+size),pager};
+  }
+  function players(h) {
+    const goalies=state.group==='goalies', cols=goalies?goalieCols:skaterCols;
+    const role=groups[state.group].pos, query=tz(state.query);
+    const roster=goalies?h.goalies.filter(p=>!departedGoalies.has(p.id)):
+      h.players.map(p=>({...p,...seasonOnIceTotals(h,SEASON.data,p.id)}));
+    const rows=roster.filter(p=>p.pos===role&&tz(p.name).includes(query)).sort((a,b)=>{
+      const av=readValue(a,state.sort),bv=readValue(b,state.sort);
+      if(av==null||bv==null)return (av==null)-(bv==null);
+      return (state.descending?bv-av:av-bv)||a.name.localeCompare(b.name,'ru');
+    });
+    const {visible,pager}=pageSlice(rows);
+    return `<section class="sz-directory sz-card"><div class="sz-tools"><div class="sz-group" role="group" aria-label="Амплуа">${Object.entries(groups).map(([key,g])=>`<button data-season-group="${key}" aria-pressed="${state.group===key}">${g.label}</button>`).join('')}</div>
+      ${goalies?'':'<p class="sz-on-ice-source">'+esc(seasonOnIceSource(h,SEASON.data))+'</p>'}
+      <input type="search" aria-label="Найти игрока по фамилии" placeholder="Найти игрока" value="${esc(state.query)}" id="seasonSearch"></div>
+      <div class="sz-table-wrap"><table class="sz-table"><thead><tr><th scope="col">Игрок</th>${cols.map(([key,label])=>`<th scope="col" ${key===state.sort?'aria-sort="'+(state.descending?'descending':'ascending')+'"':''}><button data-season-sort="${key}">${label}${key===state.sort?(state.descending?' ↓':' ↑'):''}</button></th>`).join('')}</tr></thead>
+      <tbody>${visible.map(p=>`<tr><td><button data-season-player="${p.id}"><span class="sz-number">№ ${p.n}</span><b>${esc(p.name)}</b></button></td>${cols.map(([key])=>`<td class="${state.sort===key?'sz-ranked':''}">${key==='pct'?percent(p.sv,p.shots):key==='toi'?(Number.isFinite(p.toi)?clock(p.toi):'Нет данных'):(p[key]??'Нет данных')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${rows.length?'':'<p class="sz-empty">Игроков с таким именем нет.</p>'}${pager}</section>`;
+  }
+  function matches(h) {
+    const {visible,pager}=pageSlice([...h.matches].reverse());
+    return `<section class="sz-directory sz-card"><div class="sz-card-heading"><h2>Матчи «Челмета»</h2><span class="sz-secondary">Хозяева — гости</span></div>
+      <div class="sz-match-list">${visible.map(m=>matchRow(m,true)).join('')}</div>${pager}</section>`;
+  }
+  function profile(id) {
+    const h=history(),p=[...h.players,...h.goalies].find(p=>p.id===id);
+    if(!p)return;
+    const onIce=seasonOnIceTotals(h,SEASON.data,p.id);
+    const stats=p.pos==='в'?[['Игры',p.gp],['Броски по воротам',p.shots],['Пропущено',p.ga],['Отражено',p.sv],['Процент отражённых',percent(p.sv,p.shots)],['Передачи',p.a??'Нет данных'],['Штраф, мин',p.pim??'Нет данных'],['Время на льду, мин:с',clock(p.toi)]]:
+      [['Игры',p.gp],['Голы',p.g],['Передачи',p.a],['Очки',p.pts],['Плюсы',onIce.plus??'Нет данных'],['Минусы',onIce.minus??'Нет данных'],['Броски в створ',p.sog],['Силовые приёмы',p.hit],['Блоки',p.bl],['Штраф, мин',p.pim],['Вбрасывания выиграны',p.fow+' из '+p.fo],['Смены',p.shifts],['Время на льду, мин:с',clock(p.toi)]];
+    sh.classList.add('narrow');
+    sh.innerHTML=`<div class="sz-profile" role="dialog" aria-modal="true" aria-labelledby="seasonPlayerName"><div class="sz-person">${portrait(p)}<div><span class="sz-secondary">${position[p.pos]} · № ${p.n}</span><h2 id="seasonPlayerName">${showName(p)}</h2></div></div>
+     <div class="sz-profile-stats">${stats.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+     <footer><span>Протоколы ВХЛ по ${date(h.asOf)}${p.pos==='в'?'':'<br>'+esc(seasonOnIceSource(h,SEASON.data))}</span><button class="btn dark" id="seasonDone">Готово</button></footer></div>`;
+    const origin=document.activeElement;
+    open_();
+    const done=document.getElementById('seasonDone');
+    done.onclick=()=>{close_();if(origin?.isConnected)origin.focus()};
+    done.focus();
+  }
+  function render() {
+    const h=history(), panel=document.getElementById('view');
+    const searchFocused=document.activeElement?.id==='seasonSearch';
+    const selection=searchFocused?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
+    const page=state.page, official=page!=='operator';
+    const caption=official&&h?`Челмет · ${esc(h.season)} · Протоколы ВХЛ по ${date(h.asOf)}`: 'Статистика из матчей, записанных оператором';
+    const waiting=SEASON.busy&&!SEASON.data&&navigator.onLine;
+    const canExport=h?.matches?.length||SEASON.data?.matches?.length;
+    panel.innerHTML=`<div class="sz-shell"><header class="sz-head"><div><h1>Итоги сезона</h1><p>${caption}</p></div>
+      <nav class="sz-nav" aria-label="Разделы сезона">${Object.entries(pages).map(([key,label])=>`<button data-season-page="${key}" ${page===key?'aria-current="page"':''}>${label}</button>`).join('')}</nav>
+      <button type="button" class="sz-export" data-season-export ${waiting||!canExport?'disabled':''} title="Полные итоги сезона в формате .xlsx">${waiting?'Загружаем данные…':'Скачать Excel'}</button></header><div id="seasonPanel" class="sz-panel sz-${page}-panel"></div></div>`;
+    if(page==='operator'){
+      const counts=[];
+      if(SEASON.data)counts.push('Журнал оператора — '+gameCount(SEASON.data.n));
+      if(h?.matches?.length)counts.push('ВХЛ по '+date(h.asOf)+' — '+gameCount(h.matches.length));
+      renderOperatorSeason(counts.join(' · '));
+      return;
+    }
+    const content=document.getElementById('seasonPanel');
+    if(!h?.matches?.length){content.innerHTML='<p class="sz-empty">Нет данных из официальных протоколов ВХЛ.</p>';return}
+    content.innerHTML=page==='players'?players(h):page==='matches'?matches(h):overview(h);
+    if(searchFocused){const field=document.getElementById('seasonSearch');if(field){field.focus();field.setSelectionRange(...selection)}}
+  }
+  document.addEventListener('click', e=>{
+    const b=e.target.closest('#view button');
+    if(!b||UI.tab!=='season')return;
+    const d=b.dataset;
+    if('seasonExport' in d){
+      try{downloadSeasonExcel()}catch(error){snack(error.message,'Закрыть',()=>{})}
+      return;
+    }
+    if(d.seasonPlayer){profile(Number(d.seasonPlayer));return}
+    if(d.seasonPage){state.page=d.seasonPage;state.offset=0;state.query=''}
+    else if(d.seasonGroup){state.group=d.seasonGroup;state.sort=d.seasonGroup==='goalies'?'gp':'pts';state.descending=true;state.offset=0;state.query=''}
+    else if(d.seasonSort){state.descending=state.sort===d.seasonSort?!state.descending:true;state.sort=d.seasonSort;state.offset=0}
+    else if(d.seasonStep)state.offset=Math.max(0,state.offset+Number(d.seasonStep));
+    else return;
+    render();
+    if(d.seasonPage==='operator')loadSeason();
+    const attr=Array.from(b.attributes).find(a=>a.name.startsWith('data-season-'));
+    if(attr){const target=document.querySelector(`#view button[${attr.name}="${attr.value}"]:not(:disabled)`);target?.focus({preventScroll:true})}
+  });
+  document.addEventListener('input',e=>{if(e.target.id==='seasonSearch'){state.query=e.target.value;state.offset=0;render()}});
+  let size=pageSize();
+  addEventListener('resize',()=>{const next=pageSize();if(next!==size){size=next;if(UI.tab==='season'&&['players','matches'].includes(state.page))render()}});
+  return {render, pageSlice, firstPage(){state.offset=0}};
+})();
+function renderSeason(){seasonScreen.render()}
+
+
+function downloadSeasonExcel(){
+  const h=window.SEASON_HISTORY;
+  const sheets=seasonExportSheets(h,SEASON.data,SEASON.at);
+  if(!sheets.length)throw new Error('Нет данных для выгрузки.');
+  const name=h?.matches?.length?'итоги сезона '+h.season.replace('/','-'):'данные оператора';
+  dl('Челмет — '+name+'.xlsx',seasonXlsxBlob(sheets));
+}
+
+</script>
+<script>
+/* Штрафы обеих команд из ленты текстовой трансляции ВХЛ. */
+const LeaguePenalties = (() => {
+  const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
+  const teamKey = name => clean(name).toLowerCase().replace(/ё/g,'е').replace(/^хк\s+/,'').replace(/[^а-яa-z0-9]/g,'');
+  function fits(snapshot, match, id) {
+    if (!snapshot || snapshot.id !== id || !Array.isArray(snapshot.teams) || snapshot.teams.length !== 2 ||
+        !Array.isArray(snapshot.list) || !Array.isArray(snapshot.confirmed)) return false;
+    const teams = snapshot.teams.map(teamKey), ours = teams.indexOf(teamKey(match.home));
+    if (ours<0 || !teams[0] || !teams[1] || teams[0]===teams[1] || teams[1-ours]!==teamKey(match.away)) return false;
+    return snapshot.list.every(e=>e && (e.side==='us'||e.side==='them') && teamKey(e.team)===teams[e.side==='us'?ours:1-ours] &&
+      Number.isInteger(e.p) && e.p>=1 && e.p<=4 && Number.isInteger(e.min) && e.min>=0 && (e.n===null||Number.isInteger(e.n)));
+  }
+  function read(html, match, id) {
+    const doc = typeof html === 'string' ? new DOMParser().parseFromString(html,'text/html') : html;
+    const teams = Array.from(doc.querySelectorAll('.game__team-name'), el => clean(el.textContent));
+    const result = {id, teams, list:[], confirmed:[], complete:false, fin:false};
+    if (!fits(result,match,id)) return null;
+    const summaries = new Map();
+    let period = 0, finalTotals = null;
+    // ВХЛ публикует последние события сверху. Читаем с начала, чтобы точно отнести штраф на 20:00 к периоду.
+    for (const el of Array.from(doc.querySelectorAll('.game-event-item')).reverse()) {
+      const text = clean(el.querySelector('.game-event-item__right p')?.textContent);
+      const start = /^Начало (\d) периода/i.exec(text);
+      if (start) period = Number(start[1]);
+      if (/^Начало овертайма/i.test(text)) period = 4;
+      if (/^Окончание игры/i.test(text)) result.fin = true;
+      const summary = /^Статистика (\d)-го периода:.*?Штраф:\s*(\d+)\s*[-–]\s*(\d+)/i.exec(text);
+      const total = /^Статистика матча:.*?Штраф:\s*(\d+)\s*[-–]\s*(\d+)/i.exec(text);
+      if (total) finalTotals = [Number(total[1]),Number(total[2])];
+      if (summary) summaries.set(Number(summary[1]),[Number(summary[2]),Number(summary[3])]);
+      if (!el.classList.contains('game-event-item--pn')) continue;
+      const t = clean(el.querySelector('time')?.textContent), clock = /^(\d+):([0-5]\d)$/.exec(t);
+      const body = /^Удаление\.\s*(.+?)\.\s*(.+)$/i.exec(text);
+      if (!clock || !body) return null;
+      const index = teams.findIndex(team => teamKey(team) === teamKey(body[1]));
+      const penalty = /^(Командный штраф|\d+\.\s*.+?)\.\s*(\d+)\s*мин\.\s*(.*)$/i.exec(body[2]);
+      if (index < 0 || !penalty) return null;
+      const player = /^(\d+)\.\s*(.+)$/.exec(penalty[1]);
+      const details = penalty[3].split(/(?:Штраф\s+)?Отбыва(?:л|ет)\s*:\s*/i);
+      const sec = Number(clock[1])*60 + Number(clock[2]);
+      result.list.push({team:teams[index], side:teamKey(teams[index])===teamKey(match.home)?'us':'them',
+        n:player?Number(player[1]):null, name:player?player[2]:'Командный штраф', t, sec,
+        p:period || Math.min(4,Math.floor(sec/1200)+1), min:Number(penalty[2]),
+        why:details[0].trim().replace(/\.$/,''), serve:(details[1] || '').trim().replace(/\.$/,'')});
+    }
+    result.list.sort((a,b)=>a.sec-b.sec);
+    for (const [p, pair] of summaries) {
+      const minutes = teams.map(team => result.list.filter(e=>e.p===p && e.team===team).reduce((sum,e)=>sum+e.min,0));
+      if (minutes[0]===pair[0] && minutes[1]===pair[1]) result.confirmed.push(p);
+    }
+    result.confirmed.sort((a,b)=>a-b);
+    result.complete = result.fin && !!finalTotals && teams.every((team,i)=>
+      result.list.filter(e=>e.team===team).reduce((sum,e)=>sum+e.min,0)===finalTotals[i]);
+    return result.list.length || result.confirmed.length || result.complete ? result : null;
+  }
+  function merge(previous, fresh) {
+    if (!previous || !fresh || previous.id!==fresh.id) return fresh || previous || null;
+    if (previous.fin && !fresh.fin || previous.complete && !fresh.complete) return previous;
+    // Если ВХЛ вернула неполный фрагмент, сохраняем ранее подтверждённый период.
+    if (fresh.complete) return fresh;
+    const keep = [1,2,3,4].filter(p => !fresh.confirmed.includes(p) && (previous.confirmed.includes(p) ||
+      (!fresh.list.some(e=>e.p===p) && previous.list.some(e=>e.p===p))));
+    if (!keep.length) return fresh;
+    return {...fresh, confirmed:[...new Set([...fresh.confirmed,...previous.confirmed.filter(p=>keep.includes(p))])].sort((a,b)=>a-b),
+      list:[...fresh.list.filter(e=>!keep.includes(e.p)),...previous.list.filter(e=>keep.includes(e.p))].sort((a,b)=>a.sec-b.sec)};
+  }
+  return {read, fits, merge};
+})();
+
+</script>
 <script>
 const KEY='list_matcha_v1';
 const API='https://script.google.com/macros/s/AKfycbz2jG-gntMFAdd0OaCrxcGIgImqLvjk0F4jXOk5a-tm4qpTRv9HgwIqZuthMZthKaFJWg/exec';   /* адрес приёмника в Google Таблице; подставляется при публикации */
-const Q=new URLSearchParams(location.search);
-const START=Q.get('tab')==='start'||(location.protocol.startsWith('http')&&!Q.has('tab')&&!Q.has('k'));
-const VIEW=Q.get('view')||'';                 // ключ чтения → режим «Просмотр»
-if(Q.get('k')){
-  try{localStorage.setItem('lm_key',Q.get('k'))}catch(e){}
-  const address=new URL(location.href);
-  address.searchParams.delete('k');
-  if(!address.searchParams.has('tab'))address.searchParams.set('tab','input');
-  history.replaceState(null,'',address);
-}
-let WKEY='';try{WKEY=localStorage.getItem('lm_key')||''}catch(e){}
 const mkId=()=>new Date().toISOString().slice(0,10)+'-'+Math.random().toString(36).slice(2,6);
 const today=()=>new Date().toLocaleDateString('ru-RU');
 const MOD=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl+';
@@ -1432,17 +2381,16 @@ addEventListener('beforeprint',()=>{if(START||UI.tab==='season')return;thKeep=[U
 addEventListener('afterprint',()=>{if(!thKeep)return;UI.tab=VIEW?'sum':thKeep[0];document.documentElement.dataset.theme=thKeep[1];const pp=UI.sumPer;thKeep=null;render();perAfterExport(pp)});
 function openStartPage(){
   document.title='Итоги сезона · Челмет';
-  document.body.classList.add('at-start');
-  document.getElementById('startPage').hidden=false;
   const h=window.SEASON_HISTORY,team=!!(VIEW||WKEY);
   const info=document.getElementById('startCoverage'),status=document.getElementById('startStatus');
   const button=document.getElementById('startDownload');
   info.textContent=h?.asOf?'Сезон '+h.season+' · протоколы ВХЛ по '+h.asOf.split('-').reverse().join('.'):'';
   status.textContent=team?'С журналами оператора.':'Журналы оператора входят в Excel по командной ссылке.';
-  const link=new URL(location.href);link.search='';link.hash='';
-  if(VIEW)link.searchParams.set('view',VIEW);
-  link.searchParams.set('tab',VIEW?'sum':'input');
-  document.getElementById('openMatch').href=link.href;
+  if(!h?.matches?.length){
+    status.textContent='Данные сезона не загрузились. Проверьте соединение и обновите страницу.';
+    return;
+  }
+  button.disabled=false;
   button.onclick=async()=>{
     button.disabled=true;
     status.textContent=team?'Загружаем данные команды…':'Готовим Excel…';
