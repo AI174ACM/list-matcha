@@ -669,7 +669,7 @@ body{padding-block:8px 48px}
 .sheet.x3 .kt b{display:block;font:700 2.5em/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .sheet.x3 .kt span{display:block;margin-top:.5em;font-size:.68em;text-transform:uppercase;letter-spacing:.06em;color:#5E5E63}
 .sheet.x3.s1 .sh-b{grid-template-columns:5fr 7fr}
-.sheet.x3 .tiles.c7{grid-template-columns:repeat(7,1fr);gap:3mm}.sheet.x3 .tiles.c7 .kt b{font-size:2.15em;white-space:nowrap}
+.sheet.x3 .tiles.league-summary{grid-template-columns:repeat(4,1fr);gap:3mm}.sheet.x3 .tiles.league-summary .kt b{font-size:2.15em;white-space:nowrap}
 .sheet.x3 .kt b i{font-style:normal;font-weight:400;color:#B4B4BA;margin:0 .12em}.sheet.x3 .kt b u{text-decoration:none;color:#5E5E63}
 .sheet.x3 .cmp-h{font-size:.8em;text-align:center;letter-spacing:.04em;margin-bottom:-2mm}.sheet.x3 .cmp-h span{color:#5E5E63;font-weight:700}
 .sheet.x3 .its li::before{display:none}.sheet.x3 .its li{padding-left:1.7em}.sheet.x3 .its li.w::before{display:block}
@@ -916,12 +916,12 @@ function sheet(v,through){
       <div class="sc"><b>${SCORE(f)}${m&&D.so?' Б':''}</b><span>${m?(P.length>1?'по периодам '+P.map(x=>SCORE(inP(x))).join(' · '):''):`в матче ${SCORE(fm)}`}</span></div></div>`;
     const FT=t=>`<div class="sh-f">${t}</div>`,PLT='тёмная плашка — наибольшее значение в столбце';
     /* сравнение двух команд по сводке лиги (слова Антона 21.11.2026, 14:00: «поставить этот блок… от самого важного к самому неважному»); нет сводки хотя бы за один период — плитки по записям оператора */
-    const QS=VP?.pens||{},[host,guest]=matchTeams(),ps=(m?P:[v]).map(x=>QS.sum&&QS.sum[x]),CK=[['g',m&&D.so?'счёт до буллитов':'счёт'],['sog','броски в створ'],['sh','все броски'],['fo','вбрасывания выиграно'],['bl','заблокировано бросков'],['hit','силовые'],['pen','штраф, мин']];
+    const QS=VP?.pens||{},[host,guest]=matchTeams(),ps=(m?P:[v]).map(x=>QS.sum&&QS.sum[x]),CK=[['g',m&&D.so?'счёт до буллитов':'счёт'],['sog','броски в створ'],['sh','все броски'],['pen','штраф, мин']];
     // Сводки ВХЛ перечисляют хозяев первыми. У карточки оператора площадка может отличаться.
     const first=VP?leagueSide(VP.teams,host,guest):-1;
     const cmpOk=first>=0&&ps.length&&ps.every(o=>o&&CK.every(([k])=>o[k]));
     const cs=k=>[first,1-first].map(i=>ps.reduce((t,o)=>t+o[k][i],0));
-    const cmp=cmpOk?`<div class="cmp-h"><b>${esc(host)}</b> : <span>${esc(guest)}</span> · сводка лиги${m?' с начала матча':' за период'}</div><div class="tiles c7">${CK.map(([k,l])=>{const a=cs(k);return `<div class="kt"><b>${a[0]}<i>:</i><u>${a[1]}</u></b><span>${l}</span></div>`}).join('')}</div>`:'';
+    const cmp=cmpOk?`<div class="cmp-h"><b>${esc(host)}</b> : <span>${esc(guest)}</span> · сводка лиги${m?' с начала матча':' за период'}</div><div class="tiles league-summary">${CK.map(([k,l])=>{const a=cs(k);return `<div class="kt"><b>${a[0]}<i>:</i><u>${a[1]}</u></b><span>${l}</span></div>`}).join('')}</div>`:'';
     const tiles=cmp||`<div class="tiles">${[[SCORE(f),'счёт'],[N('sh',f),'броски'],[N('sv',f)+N('ga',f),'броски соперника в створ'],[fo3(f)==='·'?'·':fo3(f)+' %','вбрасывания выиграно'],[N('to',f),'потери']].map(([a,b])=>`<div class="kt"><b>${a}</b><span>${b}</span></div>`).join('')}</div>`;
     const c1=C1.split('<h3>команда</h3>');
     /* лист 2 */
@@ -1065,8 +1065,8 @@ function vpPens(html){const t=html.replace(/<script[\s\S]*?<\/script>|<style[\s\
   /* сводка лиги «Статистика N-го периода: … Штраф: a-b» (хозяева-гости) — по ней сверяется список; хозяева — первая команда в заголовке страницы */
   const stat={};for(const m of t.matchAll(/Статистика (\d)-го периода: ?\|[^|]*Штраф: (\d+)-(\d+)/g))if(!stat[m[1]])stat[m[1]]=[+m[2],+m[3]];
   const tt=/:\s*([^:<]+?)-([^<(]+?)\s*\(онлайн/.exec((/<title>([^<]*)/.exec(html)||[])[1]||'');
-  /* вся сводка лиги за период (хозяева-гости): броски, броски в створ, голы, вбрасывания, блокированные броски, силовые, штраф — для сравнения двух команд на листе 1 */
-  const sum={},SK={'Броски':'sh','Броски в створ':'sog','Голы':'g','Вбрасывания':'fo','Блокированные броски':'bl','Силовые приемы':'hit','Силовые приёмы':'hit','Штраф':'pen'};
+  /* сводка лиги за период (хозяева-гости): броски, броски в створ, голы, штраф — для сравнения двух команд на листе 1 */
+  const sum={},SK={'Броски':'sh','Броски в створ':'sog','Голы':'g','Штраф':'pen'};
   for(const m of t.matchAll(/Статистика (\d)-го периода: ?\|([^|]*)/g)){if(sum[m[1]])continue;const o={};for(const x of m[2].matchAll(/([А-ЯЁа-яё ]+?): ?(\d+)-(\d+)/g)){const k=SK[x[1].trim()];if(k)o[k]=[+x[2],+x[3]]}sum[m[1]]=o}
   return {list:list.sort((a,b)=>a.sec-b.sec),stat,sum,homeL:tt?tt[1].trim():'',fin:/Окончание игры/.test(t)}}
 let livePenalties=null;
