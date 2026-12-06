@@ -814,7 +814,7 @@ function decode(f,fm,m,p){
   const sitTxt=k=>{const n=E(k,f),c=s=>D.ev.filter(e=>e.k===k&&f(e)&&e.sit===s).length,pp_=c('pp'),pk_=c('pk'),en=c('en');
     return [['в равных составах',n-pp_-pk_-en],['в большинстве',pp_],['в меньшинстве',pk_],['пустые ворота',en]].filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}`)};   /* каждый состав — своей строкой: в узкой колонке строка через точку переносилась */
   const cen=CEN().map(r=>({r,a:pn('fw',r),b:pn('fl',r)})).filter(x=>x.a+x.b).sort((x,y)=>(y.a+y.b)-(x.a+x.b)||x.r.n-y.r.n);
-  const gks=D.gk.map(k=>({k,sv:D.ev.filter(e=>e.k==='sv'&&e.n===k.n&&f(e)).length,ga:D.ev.filter(e=>e.k==='ga'&&e.gk===k.n&&f(e)).length})).filter(x=>x.sv+x.ga);
+  const gks=D.gk.map(k=>({k,sv:D.ev.filter(e=>e.k==='sv'&&e.n===k.n&&f(e)).length,ga:D.ev.filter(e=>againstGoalie(e)&&e.gk===k.n&&f(e)).length})).filter(x=>x.sv+x.ga);
   const svAll=E('sv',f),goalieGA=goalieGoals(f),noShot=R().filter(r=>r.pos==='н'&&r.line>=1&&E('sh',fm,r.n)===0),sub=t=>`<div class="da-g">${t}</div>`;
   const so=m?D.ev.filter(e=>e.k==='bg'||e.k==='bm'):[],of=(a,n)=>`${a}<small>из ${n}</small>`,p1=(a,b)=>b?(100*a/(a+b)).toFixed(1).replace('.',','):'100';
   const onG=ladder(by('pm',e=>e.v>0)),onA=ladder(by('pm',e=>e.v<0));
@@ -843,7 +843,7 @@ function table(f,full,v){const T=vpHas(v),z=v=>v||'·',n=(k,r,g)=>D.ev.filter(e=
   const head=['игрок','броски','вбрасывания','блоки','силовые','потери','штраф, мин',...(full?['голы','передачи','на льду +','на льду −']:[]),...(T?(v==='m'?[...vpPers().map(q=>q===4?'время ОТ':'время '+q+'-й'),'время всего','смены']:['время','смены',...(v>1?['время с начала']:[])]):[])];
   const row=r=>{const a=n('fw',r),b=n('fl',r);return `<tr><td><i>${r.n}</i>${esc(r.name)}</td><td>${z(n('sh',r))}</td><td>${a+b?a+'–'+b:'·'}</td><td>${z(n('bl',r))}</td><td>${z(n('hit',r))}</td><td>${z(n('to',r))}</td><td>${z(mins(f,r.n))}</td>${full?`<td>${z(n('g',r))}</td><td>${z(n('a',r))}</td><td>${z(n('pm',r,e=>e.v>0))}</td><td>${z(n('pm',r,e=>e.v<0))}</td>`:''}${T?(v==='m'?vpPers().map(q=>`<td>${(vpPer(q,r.n)||['·'])[0]}</td>`).join('')+(x=>`<td>${x?x[0]:'·'}</td><td>${x?x[1]:'·'}</td>`)(vpOf('m',r.n)):(x=>`<td>${x?x[0]:'·'}</td><td>${x?x[1]:'·'}</td>`)(vpPer(v,r.n))+(v>1?`<td>${(vpOf(v,r.n)||['·'])[0]}</td>`:'')):''}</tr>`};
   return `<div class="tw"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${GROUPS().map(([t,rs])=>`<tr class="g"><td colspan="${head.length}">${t}</td></tr>`+rs.map(row).join('')).join('')}</table></div>${full?'<p class="note">На льду + и − — был на площадке, когда забили и когда пропустили.</p>':''}${T?`<p class="note">${vpNote(v)}.</p>`:''}`}
-const gkTile=f=>{const sv=E('sv',f),ga=goalieGoals(f),g=D.gk.filter(k=>D.ev.some(e=>f(e)&&(e.k==='sv'&&e.n===k.n||e.k==='ga'&&e.gk===k.n)));return tile(`${sv}<small>из ${sv+ga}</small>`,'вратарь отбил',g.map(k=>esc(k.name)).join(', ')||(sv+ga?'':'бросков не было'))};
+const gkTile=f=>{const sv=E('sv',f),ga=goalieGoals(f),g=D.gk.filter(k=>D.ev.some(e=>f(e)&&(e.k==='sv'&&e.n===k.n||againstGoalie(e)&&e.gk===k.n)));return tile(`${sv}<small>из ${sv+ga}</small>`,'вратарь отбил',g.map(k=>esc(k.name)).join(', ')||(sv+ga?'':'бросков не было'))};
 
 function body(v){
   const m=v==='m',p=m?D.maxP:v,f=m?ALL:inP(v),fm=m?ALL:upTo(v),F=findings(p,m),prev=!m&&v>1,fw=E('fw',f),fl=E('fl',f),fp=pct(fw,fl),P=D.periods;
@@ -869,8 +869,11 @@ function body(v){
 }
 
 /* ---------- лист для печати: A4 горизонтально, один лист на отчёт ---------- */
+function againstGoalie(e){
+  return e.k==='ga'&&!(e.emptyNet??(e.sit==='en'&&e.gk==null));
+}
 function goalieGoals(f){
-  return D.ev.filter(e=>e.k==='ga'&&f(e)&&!(e.emptyNet??(e.sit==='en'&&e.gk==null))).length;
+  return D.ev.filter(e=>f(e)&&againstGoalie(e)).length;
 }
 function sheet(v,through){
   const hasL=LINES().length>0,m=v==='m',p=m?D.maxP:v,f=m?ALL:inP(v),fm=m?ALL:upTo(v),N=(k,ff,g)=>D.ev.filter(e=>e.k===k&&ff(e)&&(!g||g(e))).length,P=D.periods;
@@ -1109,14 +1112,32 @@ function vpApply(){
   if(!VP||VP.id!==vpId()||!VP.goals)return;
   let ev=D.ev.slice(),diff=0;
   const addUs=goalsByPeriodSafe(D.ev0,VP.goals,D.home,'g'),addThem=goalsByPeriodSafe(D.ev0,VP.goals,D.home,'ga');
-  for(const p of [1,2,3,4]){const L=VP.goals.filter(g=>g.p===p),us=L.filter(g=>g.team===D.home),th=L.filter(g=>g.team!==D.home),og=D.ev0.filter(e=>e.k==='g'&&e.p===p),oga=D.ev0.filter(e=>e.k==='ga'&&e.p===p).length;
+  for(const p of [1,2,3,4]){const L=VP.goals.filter(g=>g.p===p),us=L.filter(g=>g.team===D.home),th=L.filter(g=>g.team!==D.home),og=D.ev0.filter(e=>e.k==='g'&&e.p===p),oga=D.ev0.filter(e=>e.k==='ga'&&e.p===p);
     if(us.length&&(us.length===og.length||(addUs&&us.length>og.length))){
       /* отличия: сколько авторов голов и ассистентов лиги нет среди записей оператора за период (в записях отчёта гол и передачи не связаны между собой) */
       const miss=(lg,op)=>{op=op.slice();let k=0;lg.forEach(n=>{const i=op.indexOf(n);if(i<0)k++;else op.splice(i,1)});return k};
       diff+=miss(us.map(g=>g.n),og.map(e=>e.n))+miss(us.flatMap(g=>g.as.map(x=>x.n)),D.ev0.filter(e=>e.k==='a'&&e.p===p).map(e=>e.n));
       const left=og.map(e=>e.n);ev=ev.filter(e=>!((e.k==='g'||e.k==='a')&&e.p===p));
       us.forEach(g=>{ev.push({p,n:g.n,k:'g',sit:g.sit,lt:g.t});g.as.forEach(a=>ev.push({p,n:a.n,k:'a'}));const i=left.indexOf(g.n);if(i<0&&us.length>og.length)ev.push({p,n:g.n,k:'sh'});else if(i>=0)left.splice(i,1)})}
-    for(let i=oga;addThem&&i<th.length;i++){const g=th[i];ev.push({p,n:null,k:'ga',sit:g.sit==='pp'?'pk':g.sit==='pk'?'pp':g.sit,...(g.sit==='pp'?{pk:1}:{})});diff++}}
+    // Сначала сопоставляем пропущенные по игровому времени. Старые записи без часов идут по порядку.
+    const remaining=th.slice(),unmatched=[];
+    const matchGoal=(e,g)=>{
+      if(g.sit==='en'&&againstGoalie(e)){
+        ev[ev.indexOf(e)]={...e,emptyNet:true,gk:null};
+        diff++;
+      }
+    };
+    for(const e of oga){
+      const i=e.t?remaining.findIndex(g=>g.t===e.t):-1;
+      if(i>=0)matchGoal(e,remaining.splice(i,1)[0]);else unmatched.push(e);
+    }
+    if(th.length>=oga.length){
+      for(const e of unmatched)matchGoal(e,remaining.shift());
+      for(const g of addThem?remaining:[]){
+        ev.push({p,n:null,k:'ga',sit:g.sit==='pp'?'pk':g.sit==='pk'?'pp':g.sit,emptyNet:g.sit==='en',...(g.sit==='pp'?{pk:1}:{})});diff++;
+      }
+    }
+  }
   D.ev=ev;D.gdiff=diff;D.liga=true}
 const vpGoalBlock=v=>{const a=VP.goals.filter(x=>v==='m'||x.p===v);
   return `<h3>голы · протокол лиги${v==='m'?'':' · за период'}</h3><p class="pens">${a.length?a.map(g=>`<span${g.team===D.home?'':' class="nd"'}><b>${g.t}</b> ${g.sc} ${g.team===D.home?`${g.n} ${esc(g.name)}${g.as.length?' ('+g.as.map(x=>esc(x.name)).join(', ')+')':''}`:`${esc(g.team)} — ${g.n} ${esc(g.name)}`}${g.sit==='pp'?' · бол.':g.sit==='pk'?' · мен.':g.sit==='en'?' · пуст. вор.':''}</span>`).join(''):'<span>голов не было</span>'}${D.gdiff+(D.ligaFix||0)?`<span class="nd">отличий от записей оператора: ${D.gdiff+(D.ligaFix||0)}</span>`:''}</p>`};

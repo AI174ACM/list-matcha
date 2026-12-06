@@ -537,6 +537,8 @@ const lz=x=>String(x||'').toLowerCase().replace(/ё/g,'е').replace(/^хк\s+/,'
 function ligaFits(m,L){const a=lz(L.teams[0]),b=lz(L.teams[1]),h=lz(m.home),w=lz(m.away);if(!a||!b||!h||w.length<3)return false;
   const other=a===h?b:b===h?a:'';return !!other&&(w.includes(other)||other.includes(w))}
 const sitT=e=>{const k=e.sit||'5x5',[a,b]=k.split('x').map(Number);return a>5||b>5||a+b>10?'en':a>b?'pp':a<b?'pk':'eq'};
+// В записи состава первое число — полевые «Челмета». При снятии вратаря в меньшинстве их может быть пять.
+const ourNetEmpty=e=>e.emptyNet===true||Number(String(e.sit||'').split('x')[0])>5;
 const LSIT={g:{eq:'5x5',pp:'5x4',pk:'4x5',en:'5x6'},ga:{eq:'5x5',pp:'4x5',pk:'5x4',en:'6x5'}}, LKIND={2:'minor',4:'double',5:'major',10:'misc'};
 /* Если в другом периоде уже есть лишний ручной гол этой стороны, недостающая запись может быть тем же голом. */
 function goalsByPeriodSafe(events,goals,home,kind){
@@ -563,9 +565,17 @@ function ligaApply(m,L){ if(!L||m.ligaOff||m.ev.some(e=>e.src==='лист')||!li
       const oa=m.ev.filter(x=>x.gid===e.gid&&x.k==='a').map(x=>x.n);
       if(oa.join()!==la.join()){if(oa.slice().sort().join()!==la.slice().sort().join())fg++;
         m.ev=m.ev.filter(x=>!(x.gid===e.gid&&x.k==='a'));m.ev.splice(m.ev.indexOf(e)+1,0,...la.map(n=>({id:m.nextId++,gid:e.gid,p:e.p,n,k:'a',src:'ввод',ts:e.ts,lg:1})))}});
-    if(th.length&&(th.length===oga.length||(addThem&&th.length>oga.length)))th.forEach((g,i)=>{const e=oga[i],our={pp:'pk',pk:'pp'}[g.sit]||g.sit;   // состав записан с нашей стороны
+    if(th.length&&(th.length===oga.length||(addThem&&th.length>oga.length))){
+      const remaining=oga.slice();
+      const matched=th.map(g=>{
+        const i=remaining.findIndex(e=>e.t===g.t);
+        return i>=0?remaining.splice(i,1)[0]:null;
+      });
+      th.forEach((g,i)=>{const e=matched[i]||remaining.shift(),our={pp:'pk',pk:'pp'}[g.sit]||g.sit;   // состав записан с нашей стороны
       if(!e){const sv=[...new Set(m.ev.filter(x=>x.k==='sv'&&x.p===p).map(x=>x.n))];mk(m.nextId,p,null,'ga',{sit:LSIT.ga[g.sit],t:g.t,...(sv.length===1&&g.sit!=='en'?{gk:sv[0]}:{})});fg++;return}
+      if(g.sit==='en'){e.emptyNet=true;delete e.gk}
       e.t=g.t;if(sitT(e)!==our&&!(sitT(e)==='en'&&our!=='en')){e.sit=LSIT.ga[g.sit];e.lg=1;fg++}});
+    }
     const lp=L.pens.filter(x=>x.p===p&&x.team===m.home),op=m.ev.filter(e=>e.k==='pen'&&e.p===p);
     if(lp.length&&lp.length>=op.length)pair(lp,op).forEach((e,i)=>{const g=lp[i],kind=LKIND[g.min]||'minor',x={t:g.t,why:g.why,...(LKIND[g.min]?{}:{mm:g.min}),...(g.n==null&&g.serve?{serve:g.serve}:{})};
       if(!e){mk(m.nextId,p,g.n,'pen',{min:kind,...x});fp++;return}
@@ -776,7 +786,7 @@ function renderInput(flashN){
   const pc=k=>S.ev.filter(e=>e.k===k&&e.p===S.cur).length;
   const fw=pc('fw'),fl=pc('fl');
   const nC=ord().filter(isCen),nF=ord().filter(p=>p.pos==='н'&&!isCen(p)),nD=ord().filter(p=>p.pos==='з');
-  const gk=gk0(),sv=gk?S.ev.filter(e=>e.k==='sv'&&e.n===gk.n).length:0,gaN=gk?S.ev.filter(e=>e.k==='ga'&&e.gk===gk.n).length:0;   // бросок по воротам = отбил + пропустил; процент считается сразу
+  const gk=gk0(),sv=gk?S.ev.filter(e=>e.k==='sv'&&e.n===gk.n).length:0,gaN=gk?S.ev.filter(e=>e.k==='ga'&&!ourNetEmpty(e)&&e.gk===gk.n).length:0;   // бросок по воротам = отбил + пропустил; процент считается сразу
   const gk2=gk?(S.gk||[]).find(g=>g&&g.n!==gk.n):null;
   const cols=n=>Math.max(7,n>10?Math.ceil(n/2):n);let cF=cols(nF.length),cD=cols(nD.length),cC=gk?Math.max(cF,nC.length+(gk2?2:1)):cols(nC.length);
   if(Math.max(nF.length,nD.length,nC.length+(gk?(gk2?2:1):0))<=10)cF=cD=cC=Math.max(cF,cD,cC);   // три ряда — одна сетка, плитки одна под другой
@@ -974,7 +984,7 @@ function renderSum(){
   const un=S.ev.some(e=>e.p===0);
   const lv=UI.sumView==='lines';
   const inP=e=>UI.sumPer==='all'||e.p===UI.sumPer, g0=gk0();
-  const gks=(S.gk||[]).filter(Boolean).map(g=>{const sv=S.ev.filter(e=>e.k==='sv'&&e.n===g.n&&inP(e)).length,ga=S.ev.filter(e=>e.k==='ga'&&inP(e)&&(e.gk!=null?e.gk===g.n:e.gk===undefined&&e.src!=='лист'&&g0&&g0.n===g.n&&S.ev.some(x=>x.k==='sv'))).length;return {g,sv,ga}}).filter(x=>x.sv||x.ga);
+  const gks=(S.gk||[]).filter(Boolean).map(g=>{const sv=S.ev.filter(e=>e.k==='sv'&&e.n===g.n&&inP(e)).length,ga=S.ev.filter(e=>e.k==='ga'&&!ourNetEmpty(e)&&inP(e)&&(e.gk!=null?e.gk===g.n:e.gk===undefined&&e.src!=='лист'&&g0&&g0.n===g.n&&S.ev.some(x=>x.k==='sv'))).length;return {g,sv,ga}}).filter(x=>x.sv||x.ga);
   const gkBox=gks.length?`<div class="box"><div class="cap">Вратарь</div>${gks.map(x=>`<div class="gl" style="grid-template-columns:1fr auto"><span class="w">${x.g.n} ${x.g.name}</span><span>отбил <b>${x.sv}</b> · пропустил <b>${x.ga}</b>${x.sv+x.ga?` · <b>${(100*x.sv/(x.sv+x.ga)).toFixed(1).replace('.',',')} %</b>`:''}</span></div>`).join('')}</div>`:'';
   const soS=soSt(),soN=[...new Set(S.ev.filter(e=>SOK.includes(e.k)).map(e=>e.n))],soG=[...new Set(S.ev.filter(e=>(e.k==='bga'||e.k==='bsv')&&e.gk!=null).map(e=>e.gk))],soR=(l,r)=>`<div class="gl" style="grid-template-columns:1fr auto"><span class="w">${l}</span><span>${r}</span></div>`;
   const soBox=soS.any?`<div class="box"><div class="cap">Буллиты · ${rinkOrder(S.venue,soS.u,soS.t).join(':')}${soS.win?(soS.win==='us'?' · победа в серии':' · серия проиграна'):''}</div>${soN.map(n=>soR(nm(n),`забил <b>${cnt(n,'bg')}</b> из <b>${cnt(n,'bg')+cnt(n,'bm')}</b>`)).join('')}${soG.map(n=>{const f=k=>S.ev.filter(e=>e.k===k&&e.gk===n).length;return soR('Вратарь '+nm(n),`отбил <b>${f('bsv')}</b> из <b>${f('bsv')+f('bga')}</b>`)}).join('')}${soS.ta&&!soG.length?soR('Соперник',`забил <b>${soS.t}</b> из <b>${soS.ta}</b>`):''}</div>`:'';
@@ -1006,7 +1016,7 @@ function repData(){
   const source=leaguePenalties?S.ev.filter(e=>e.k!=='pen').concat(leaguePenalties.list.filter(e=>e.side==='us')
     .map(e=>({k:'pen',p:e.p,n:e.n,mm:e.min}))):S.ev;
   const ev=source.map(e=>{const o={p:e.p,n:e.n,k:e.k};if(e.v!=null)o.v=e.v;if(e.gk!=null)o.gk=e.gk;if(e.k==='pen')o.min=e.mm||PMIN[e.min]||2;
-    if(e.k==='g'||e.k==='ga'){const t=sitT(e);o.sit=t;if(e.k==='ga')o.emptyNet=e.emptyNet??(Number(String(e.sit||'').split('x')[0])>5);if(e.k==='ga'&&t==='pk')o.pk=1} /* состав записан с нашей стороны: pk — мы в меньшинстве */ return o});
+    if(e.k==='g'||e.k==='ga'){const t=sitT(e);o.sit=t;if(e.k==='ga'){o.emptyNet=ourNetEmpty(e);if(e.t)o.t=e.t}if(e.k==='ga'&&t==='pk')o.pk=1} /* состав записан с нашей стороны: pk — мы в меньшинстве */ return o});
   return {type:'lm-report',leaguePenalties,id:S.id,home:S.home,away:S.away,date:S.date||'',venue:S.venue||'',cur:S.cur,roster:sk,gk,ev,so:soSt().win,ligaFix:S.liga&&S.liga.id===ligaId(S)?S.liga.fg:0};
 }
 function repSend(){const f=document.getElementById('repF');if(f&&f.contentWindow)try{f.contentWindow.postMessage(repData(),'*')}catch(_){}}
@@ -1098,14 +1108,20 @@ function goalSheet(ours,sc0,egid){sh.classList.remove('narrow');
   const ok=()=>{g.t=(document.getElementById('gT')||{}).value||g.t;
     if(og){const at=S.ev.findIndex(e=>e.gid===egid),was=JSON.stringify(old),base={gid:egid,p:og.p,src:og.src,...(og.ts?{ts:og.ts}:{})},nw=[],mk=(n,k,x={})=>nw.push({id:S.nextId++,...base,n,k,...x});
       if(ours){if(g.sc!=null){mk(g.sc,'sh');mk(g.sc,'g',{sit:g.key,t:g.t})}else mk(null,'g',{sit:g.key,t:g.t,unknown:true});g.as.forEach(n=>mk(n,'a'))}
-      else mk(null,'ga',{sit:g.key,t:g.t,...(og.gk!=null?{gk:og.gk}:{})});
+      else {
+        const emptyNet=g.key===(og.sit||'5x5')?ourNetEmpty(og):ourNetEmpty({sit:g.key});
+        mk(null,'ga',{sit:g.key,t:g.t,emptyNet,...(!emptyNet&&og.gk!=null?{gk:og.gk}:{})});
+      }
       g.on.forEach(n=>mk(n,'pm',{v:ours?1:-1}));
       S.ev=S.ev.filter(e=>e.gid!==egid);S.ev.splice(at<0?S.ev.length:at,0,...nw);
       UI.lastGid=egid;save();close_();render();
       snack('Гол изменён'+(ours?' · '+(g.sc!=null?snm(g.sc):'номер не указан'):''),'Вернуть как было',()=>{const i=S.ev.findIndex(e=>e.gid===egid);S.ev=S.ev.filter(e=>e.gid!==egid);S.ev.splice(i<0?S.ev.length:i,0,...JSON.parse(was));save();render()});return}
     const gid=S.nextId;
     if(ours){if(g.sc!=null){push(gid,g.sc,'sh');push(gid,g.sc,'g',{sit:g.key,t:g.t})}else push(gid,null,'g',{sit:g.key,t:g.t,unknown:true});g.as.forEach(n=>push(gid,n,'a'))}
-    else push(gid,null,'ga',{sit:g.key,t:g.t,emptyNet:!!S.pull.us||Number(g.key.split('x')[0])>5,...(gk0()&&!S.pull.us?{gk:gk0().n}:{})});
+    else {
+      const emptyNet=ourNetEmpty({sit:g.key,emptyNet:S.pull.us});
+      push(gid,null,'ga',{sit:g.key,t:g.t,emptyNet,...(!emptyNet&&gk0()?{gk:gk0().n}:{})});
+    }
     g.on.forEach(n=>push(gid,n,'pm',{v:ours?1:-1}));
     const ty=sitOf(g.key);let msg='';const pensWas=JSON.stringify(S.pens);
     if(ours&&ty==='pp')msg=goalEndsPen('them');if(!ours&&ty==='pk')msg=goalEndsPen('us');
