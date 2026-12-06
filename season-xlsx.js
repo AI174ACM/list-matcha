@@ -87,43 +87,58 @@ globalThis.seasonXlsxBlob = (() => {
       return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+size+'" customWidth="1"/>';
     }).join('');
     const heading=(n,height,content)=>'<row r="'+n+'" ht="'+height+'" customHeight="1">'+content+'</row>';
-    const merged=columns.length===1?'':'<mergeCells count="2"><mergeCell ref="A1:'+lastCol+'1"/><mergeCell ref="A2:'+lastCol+'2"/></mergeCells>';
+    let bannerCount=1, bannerWidth=columns[0].width||18;
+    while(bannerCount<columns.length && bannerWidth+(columns[bannerCount].width||18)<=130){
+      bannerWidth+=columns[bannerCount++].width||18;
+    }
+    const bannerEnd=letters[bannerCount-1];
+    const merged=bannerCount<2?'':'<mergeCells count="2"><mergeCell ref="A1:'+bannerEnd+'1"/><mergeCell ref="A2:'+bannerEnd+'2"/></mergeCells>';
+    const banner=(n,value)=>cell('A'+n,n,value)+letters.slice(bannerCount).map(l=>'<c r="'+l+n+'" s="'+n+'"/>').join('');
     const body=rows.map((row,i)=>{
       if(row.length>columns.length) throw new RangeError('Лишние значения в строке '+(i+4));
-      const n=i+4, content=row.map((v,j)=>{
-        const ref=letters[j]+n;
+      const n=i+4, stripe=i%2===0;
+      let height=24;
+      const content=columns.map((col,j)=>{
+        const v=row[j],ref=letters[j]+n;
+        let style=formats[col.format]||0, value=v;
         if(v && typeof v.hyperlink==='string' && typeof v.text==='string'){
           if(!/^https:\/\//.test(v.hyperlink)) throw new TypeError('Неверный адрес ссылки в '+ref);
           links.push({ref,target:v.hyperlink,id:'rId'+(links.length+1)});
-          return cell(ref,8,v.text);
+          style=8;value=v.text;
         }
-        return cell(ref,formats[columns[j].format]||0,v);
+        if(typeof value==='string')height=Math.max(height,8+16*Math.ceil(value.length/Math.max(1,(col.width||18)-5)));
+        if(stripe)style=style===0?9:style+6;
+        return value==null?(stripe?'<c r="'+ref+'" s="'+style+'"/>':''):cell(ref,style,value);
       }).join('');
-      return '<row r="'+n+'">'+content+'</row>';
+      return heading(n,Math.min(height,409),content);
     }).join('');
+    const players=['Игрок','Вратарь'].includes(columns[0].label);
+    const pane=players?'bottomRight':'bottomLeft',first=players?'B4':'A4';
     const hyperlinks=links.length?'<hyperlinks>'+links.map(l=>'<hyperlink ref="'+l.ref+'" r:id="'+l.id+'"/>').join('')+'</hyperlinks>':'';
     const xml='<worksheet xmlns="'+spreadsheet+'" xmlns:r="'+relationships+'"><sheetPr><tabColor rgb="FFFF781C"/></sheetPr>'+
-      '<dimension ref="A1:'+lastCol+lastRow+'"/><sheetViews><sheetView workbookViewId="0" showGridLines="0">'+
-      '<pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/>'+
-      '<selection pane="bottomLeft" activeCell="A4" sqref="A4"/></sheetView></sheetViews>'+
-      '<sheetFormatPr defaultRowHeight="18"/><cols>'+cols+'</cols><sheetData>'+
-      heading(1,32,cell('A1',1,sheet.title||sheet.name))+heading(2,32,cell('A2',2,sheet.subtitle||''))+
-      heading(3,35,columns.map((c,j)=>cell(letters[j]+'3',3,c.label)).join(''))+body+
+      '<dimension ref="A1:'+lastCol+lastRow+'"/><sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="'+(columns.length>=12?90:100)+'">'+
+      '<pane '+(players?'xSplit="1" ':'')+'ySplit="3" topLeftCell="'+first+'" activePane="'+pane+'" state="frozen"/>'+
+      (players?'<selection pane="topRight" activeCell="B1" sqref="B1"/><selection pane="bottomLeft" activeCell="A4" sqref="A4"/>':'')+
+      '<selection pane="'+pane+'" activeCell="'+first+'" sqref="'+first+'"/></sheetView></sheetViews>'+
+      '<sheetFormatPr defaultRowHeight="24"/><cols>'+cols+'</cols><sheetData>'+
+      heading(1,38,banner(1,sheet.title||sheet.name))+heading(2,Math.max(32,14+16*Math.ceil((sheet.subtitle||'').length/Math.max(1,bannerWidth-10))),banner(2,sheet.subtitle||''))+
+      heading(3,46,columns.map((c,j)=>cell(letters[j]+'3',['Плюсы','Минусы'].includes(c.label)?15:3,c.label)).join(''))+body+
       '</sheetData><autoFilter ref="A3:'+lastCol+lastRow+'"/>'+merged+hyperlinks+'</worksheet>';
     return {xml,links};
   }
   function styles() {
-    const font=(size,color,bold,underline=false)=>'<font>'+(bold?'<b/>':'')+(underline?'<u/>':'')+'<sz val="'+size+'"/><color rgb="'+color+'"/><name val="Onest"/></font>';
+    const font=(size,color,bold,underline=false)=>'<font>'+(bold?'<b/>':'')+(underline?'<u/>':'')+'<sz val="'+size+'"/><color rgb="'+color+'"/><name val="Arial"/></font>';
     const fill=color=>'<fill><patternFill patternType="solid"><fgColor rgb="'+color+'"/><bgColor indexed="64"/></patternFill></fill>';
-    const xf=(fontId,fillId,borderId,numFmtId,align='')=>'<xf xfId="0" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" numFmtId="'+numFmtId+'" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center" '+align+'/></xf>';
+    const xf=(fontId,fillId,borderId,numFmtId)=>'<xf xfId="0" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" numFmtId="'+numFmtId+'" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>';
     return '<styleSheet xmlns="'+spreadsheet+'"><numFmts count="4">'+
       [[164,'dd.mm.yyyy'],[165,'[m]:ss'],[166,'0.0%'],[167,'0.0']].map(([id,fmt])=>'<numFmt numFmtId="'+id+'" formatCode="'+fmt+'"/>').join('')+
-      '</numFmts><fonts count="5">'+font(11,'FF24262B',false)+font(17,'FFFFFFFF',true)+font(10,'FFDADDE1',false)+font(11,'FFFFFFFF',true)+font(11,'FF99440C',false,true)+'</fonts>'+
-      '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('FF27292E')+fill('FF35383D')+'</fills>'+
+      '</numFmts><fonts count="6">'+font(11,'FF24262B',false)+font(17,'FFFFFFFF',true)+font(10,'FFDADDE1',false)+font(11,'FFFFFFFF',true)+font(11,'FF99440C',false,true)+font(11,'FF27292E',true)+'</fonts>'+
+      '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('FF27292E')+fill('FF35383D')+fill('FFF3F4F5')+fill('FFFFC18E')+'</fills>'+
       '<borders count="2"><border/><border><bottom style="medium"><color rgb="FFFF781C"/></bottom></border></borders>'+
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
-      '<cellXfs count="9">'+xf(0,0,0,0)+xf(1,2,0,0)+xf(2,2,0,0,'wrapText="1"')+xf(3,3,1,0,'wrapText="1"')+
-      [164,165,166,167].map(id=>xf(0,0,0,id)).join('')+xf(4,0,0,0)+'</cellXfs>'+
+      '<cellXfs count="16">'+xf(0,0,0,0)+xf(1,2,0,0)+xf(2,2,0,0)+xf(3,3,1,0)+
+      [164,165,166,167].map(id=>xf(0,0,0,id)).join('')+xf(4,0,0,0)+
+      [0,164,165,166,167].map(id=>xf(0,4,0,id)).join('')+xf(4,4,0,0)+xf(5,5,1,0)+'</cellXfs>'+
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   }
   const rel=(id,type,target,external=false)=>'<Relationship Id="'+id+'" Type="'+type+'" Target="'+escape(target)+'"'+(external?' TargetMode="External"':'')+'/>';

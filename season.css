@@ -174,3 +174,19 @@ html[data-theme="board"] .sz-link { color:#ff9a60 }
   .sz-shell, .sz-directory { height:auto; overflow:visible }
   .sz-overview { height:auto; overflow:visible; print-color-adjust:exact; -webkit-print-color-adjust:exact }
 }
+
+body.at-start{overflow:auto;background:#202124;color:#f7f7f7}
+body.at-start .app{display:none}
+#startPage{min-height:100vh;min-height:100svh;font-family:Onest,Arial,sans-serif}
+.start-wrap{width:min(100%,720px);margin:0 auto;padding:clamp(28px,8vh,80px) clamp(20px,5vw,56px);box-sizing:border-box}
+.start-brand{display:flex;align-items:center;gap:14px;padding-bottom:24px;border-bottom:1px solid #525358;font-size:20px;font-weight:700}
+.start-brand img{width:60px;height:60px;object-fit:contain;filter:brightness(0) invert(1)}
+.start-brand span{display:grid;gap:2px}.start-brand b{font-size:14px;font-weight:500;color:#c4c5c8}
+.start-season{padding:clamp(28px,6vh,60px) 0 24px;border-bottom:1px solid #525358}
+.start-season h1{margin:0;font-size:clamp(32px,5vw,54px);line-height:1.08;letter-spacing:-.03em}
+#startCoverage{margin:12px 0 26px;color:#dedee0;font-size:16px}
+.start-download{min-height:52px;padding:12px 22px;background:#ff842e;color:#19191b;border:0;border-radius:8px;font:700 17px Onest,Arial,sans-serif;cursor:pointer}
+.start-download:hover{background:#ff994f}.start-download:disabled{opacity:.7;cursor:progress}
+#startStatus{margin:12px 0 0;color:#cbcbcf;font-size:14px;min-height:20px;line-height:1.45}
+#openMatch{display:inline-flex;align-items:center;gap:14px;min-height:48px;margin-top:12px;color:#f7f7f7;font-weight:600;text-decoration:none}
+#openMatch:hover{text-decoration:underline}#startPage :focus-visible{outline:3px solid #ffab6d;outline-offset:4px}

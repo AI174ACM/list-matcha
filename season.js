@@ -151,13 +151,7 @@ const seasonScreen = (() => {
     if(!b||UI.tab!=='season')return;
     const d=b.dataset;
     if('seasonExport' in d){
-      const h=history();
-      try{
-        const sheets=seasonExportSheets(h,SEASON.data,SEASON.at);
-        if(!sheets.length){snack('Нет данных для выгрузки','Закрыть',()=>{});return}
-        const name=h?.matches?.length?'итоги сезона '+h.season.replace(/\//g,'-'):'данные оператора';
-        dl('Челмет — '+name+'.xlsx',seasonXlsxBlob(sheets));
-      }catch(error){console.error('Выгрузка сезона',error);snack('Не удалось собрать файл Excel','Закрыть',()=>{})}
+      try{downloadSeasonExcel()}catch(error){snack(error.message,'Закрыть',()=>{})}
       return;
     }
     if(d.seasonPlayer){profile(Number(d.seasonPlayer));return}
@@ -177,3 +171,12 @@ const seasonScreen = (() => {
   return {render, pageSlice, firstPage(){state.offset=0}};
 })();
 function renderSeason(){seasonScreen.render()}
+
+
+function downloadSeasonExcel(){
+  const h=window.SEASON_HISTORY;
+  const sheets=seasonExportSheets(h,SEASON.data,SEASON.at);
+  if(!sheets.length)throw new Error('Нет данных для выгрузки.');
+  const name=h?.matches?.length?'итоги сезона '+h.season.replace('/','-'):'данные оператора';
+  dl('Челмет — '+name+'.xlsx',seasonXlsxBlob(sheets));
+}
