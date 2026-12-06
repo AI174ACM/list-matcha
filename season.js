@@ -73,7 +73,7 @@ const seasonScreen = (() => {
       <div class="sz-leader-grid">${leaderCard('По очкам','pts')}${leaderCard('По голам','g')}${leaderCard('По передачам','a')}</div></section></div>`;
   }
 
-  const skaterCols = [['gp','Игры'],['g','Голы'],['a','Передачи'],['pts','Очки'],['sog','Броски в створ'],['pm','Плюс-минус']];
+  const skaterCols = [['gp','Игры'],['g','Голы'],['a','Передачи'],['pts','Очки'],['sog','Броски в створ'],['plus','Плюсы'],['minus','Минусы']];
   const goalieCols = [['gp','Игры'],['toi','Игровое время, мин:с'],['shots','Броски по воротам'],['ga','Пропущено'],['sv','Отражено'],['pct','% отражённых']];
   const departedGoalies = new Set([38463]); // Савелий Шерстнев. Матчи за «Челмет» остаются в истории.
   const readValue = (p,key) => key==='pct'?shotsSaved(p):p[key];
@@ -87,7 +87,8 @@ const seasonScreen = (() => {
   function players(h) {
     const goalies=state.group==='goalies', cols=goalies?goalieCols:skaterCols;
     const role=groups[state.group].pos, query=tz(state.query);
-    const roster=goalies?h.goalies.filter(p=>!departedGoalies.has(p.id)):h.players;
+    const roster=goalies?h.goalies.filter(p=>!departedGoalies.has(p.id)):
+      h.players.map(p=>({...p,...seasonOnIceTotals(h,SEASON.data,p.id)}));
     const rows=roster.filter(p=>p.pos===role&&tz(p.name).includes(query)).sort((a,b)=>{
       const av=readValue(a,state.sort),bv=readValue(b,state.sort);
       if(av==null||bv==null)return (av==null)-(bv==null);
@@ -95,9 +96,10 @@ const seasonScreen = (() => {
     });
     const {visible,pager}=pageSlice(rows);
     return `<section class="sz-directory sz-card"><div class="sz-tools"><div class="sz-group" role="group" aria-label="Амплуа">${Object.entries(groups).map(([key,g])=>`<button data-season-group="${key}" aria-pressed="${state.group===key}">${g.label}</button>`).join('')}</div>
+      ${goalies?'':'<p class="sz-on-ice-source">'+esc(seasonOnIceSource(h,SEASON.data))+'</p>'}
       <input type="search" aria-label="Найти игрока по фамилии" placeholder="Найти игрока" value="${esc(state.query)}" id="seasonSearch"></div>
       <div class="sz-table-wrap"><table class="sz-table"><thead><tr><th scope="col">Игрок</th>${cols.map(([key,label])=>`<th scope="col" ${key===state.sort?'aria-sort="'+(state.descending?'descending':'ascending')+'"':''}><button data-season-sort="${key}">${label}${key===state.sort?(state.descending?' ↓':' ↑'):''}</button></th>`).join('')}</tr></thead>
-      <tbody>${visible.map(p=>`<tr><td><button data-season-player="${p.id}"><span class="sz-number">№ ${p.n}</span><b>${esc(p.name)}</b></button></td>${cols.map(([key])=>`<td class="${state.sort===key?'sz-ranked':''}">${key==='pct'?percent(p.sv,p.shots):key==='pm'?signed(p.pm):key==='toi'?(Number.isFinite(p.toi)?clock(p.toi):'Нет данных'):p[key]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <tbody>${visible.map(p=>`<tr><td><button data-season-player="${p.id}"><span class="sz-number">№ ${p.n}</span><b>${esc(p.name)}</b></button></td>${cols.map(([key])=>`<td class="${state.sort===key?'sz-ranked':''}">${key==='pct'?percent(p.sv,p.shots):key==='toi'?(Number.isFinite(p.toi)?clock(p.toi):'Нет данных'):(p[key]??'Нет данных')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       ${rows.length?'':'<p class="sz-empty">Игроков с таким именем нет.</p>'}${pager}</section>`;
   }
   function matches(h) {
@@ -108,12 +110,13 @@ const seasonScreen = (() => {
   function profile(id) {
     const h=history(),p=[...h.players,...h.goalies].find(p=>p.id===id);
     if(!p)return;
+    const onIce=seasonOnIceTotals(h,SEASON.data,p.id);
     const stats=p.pos==='в'?[['Игры',p.gp],['Броски по воротам',p.shots],['Пропущено',p.ga],['Отражено',p.sv],['Процент отражённых',percent(p.sv,p.shots)],['Передачи',p.a??'Нет данных'],['Штраф, мин',p.pim??'Нет данных'],['Время на льду, мин:с',clock(p.toi)]]:
-      [['Игры',p.gp],['Голы',p.g],['Передачи',p.a],['Очки',p.pts],['Броски в створ',p.sog],['Плюс-минус',signed(p.pm)],['Силовые приёмы',p.hit],['Блоки',p.bl],['Штраф, мин',p.pim],['Вбрасывания выиграны',p.fow+' из '+p.fo],['Смены',p.shifts],['Время на льду, мин:с',clock(p.toi)]];
+      [['Игры',p.gp],['Голы',p.g],['Передачи',p.a],['Очки',p.pts],['Плюсы',onIce.plus??'Нет данных'],['Минусы',onIce.minus??'Нет данных'],['Броски в створ',p.sog],['Силовые приёмы',p.hit],['Блоки',p.bl],['Штраф, мин',p.pim],['Вбрасывания выиграны',p.fow+' из '+p.fo],['Смены',p.shifts],['Время на льду, мин:с',clock(p.toi)]];
     sh.classList.add('narrow');
     sh.innerHTML=`<div class="sz-profile" role="dialog" aria-modal="true" aria-labelledby="seasonPlayerName"><div class="sz-person">${portrait(p)}<div><span class="sz-secondary">${position[p.pos]} · № ${p.n}</span><h2 id="seasonPlayerName">${showName(p)}</h2></div></div>
      <div class="sz-profile-stats">${stats.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-     <footer><span>Протоколы ВХЛ по ${date(h.asOf)}</span><button class="btn dark" id="seasonDone">Готово</button></footer></div>`;
+     <footer><span>Протоколы ВХЛ по ${date(h.asOf)}${p.pos==='в'?'':'<br>'+esc(seasonOnIceSource(h,SEASON.data))}</span><button class="btn dark" id="seasonDone">Готово</button></footer></div>`;
     const origin=document.activeElement;
     open_();
     const done=document.getElementById('seasonDone');

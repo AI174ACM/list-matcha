@@ -74,17 +74,20 @@ function seasonExportSheets(history, operator, at) {
         ({'':'Основное время','Б':'Буллиты','ОТ':'Овертайм'})[m.finish] ?? m.finish,m.id,protocolLink(m)]));
 
     const skaterColumns = [col('Игрок',30),col('№',9),col('Амплуа',18),col('Матчи',12),col('Голы',12),col('Передачи',14),
-       col('Очки',12),col('Плюс-минус',15),col('Броски в створ',19),col('Штраф, мин',16),col('Силовые приёмы',21),
+       col('Очки',12),col('Плюсы',14),col('Минусы',14),col('Броски в створ',19),col('Штраф, мин',16),col('Силовые приёмы',21),
        col('Блоки',12),col('Вбрасывания',17),col('Выиграно вбрасываний',25),col('Доля выигранных',22,'percent'),
        col('Смены',12),col('Время на льду',20,'duration'),col('Время за матч',20,'duration'),col('ID игрока ВХЛ',18)];
+    const skaterSource = leagueSource + ' · номер по последнему сыгранному матчу · ' + seasonOnIceSource(history, operator);
     for (const [name,players] of skaterGroups) {
       const rows = players.map((p,i) => {
         const r=i+4;
-        return [p.name,p.n,position[p.pos],p.gp,p.g,p.a,formula('E'+r+'+F'+r,p.pts),p.pm,p.sog,p.pim,p.hit,p.bl,
-          p.fo,p.fow,formula('IFERROR(N'+r+'/M'+r+',"")',ratio(p.fow,p.fo)),p.shifts,duration(p.toi),
-          averageIce(p,'Q'+r,'D'+r),p.id];
+        const {plus, minus} = seasonOnIceTotals(history, operator, p.id);
+        return [p.name,p.n,position[p.pos],p.gp,p.g,p.a,formula('E'+r+'+F'+r,p.pts),
+          plus ?? 'Нет данных',minus ?? 'Нет данных',p.sog,p.pim,p.hit,p.bl,
+          p.fo,p.fow,formula('IFERROR(O'+r+'/N'+r+',"")',ratio(p.fow,p.fo)),p.shifts,duration(p.toi),
+          averageIce(p,'R'+r,'D'+r),p.id];
       });
-      sheet(name,'Челмет · ' + name.toLowerCase(),leagueSource + ' · номер по последнему сыгранному матчу',skaterColumns,rows);
+      sheet(name,'Челмет · ' + name.toLowerCase(),skaterSource,skaterColumns,rows);
     }
     sheet('Вратари','Челмет · вратари',leagueSource + ' · номер по последнему сыгранному матчу',
       [col('Вратарь',30),col('№',9),col('Матчи',12),col('Броски по воротам',22),col('Пропущено',16),

@@ -363,6 +363,7 @@ html[data-theme="tiles"] .pc{background:#fff;box-shadow:inset 0 0 0 2px var(--in
 
 <script src="season-history.js"></script>
 <script src="season-xlsx.js"></script>
+<script src="season-on-ice.js"></script>
 <script src="season-export.js"></script>
 <script src="season.js"></script>
 <script src="league-penalties.js"></script>
@@ -536,7 +537,7 @@ const ligaId=m=>LIGA[m.date]||0;
 const lz=x=>String(x||'').toLowerCase().replace(/ё/g,'е').replace(/^хк\s+/,'').replace(/[^а-яa-z0-9]/g,'');
 function ligaFits(m,L){const a=lz(L.teams[0]),b=lz(L.teams[1]),h=lz(m.home),w=lz(m.away);if(!a||!b||!h||w.length<3)return false;
   const other=a===h?b:b===h?a:'';return !!other&&(w.includes(other)||other.includes(w))}
-const sitT=e=>{const k=e.sit||'5x5',[a,b]=k.split('x').map(Number);return a>5||b>5||a+b>10?'en':a>b?'pp':a<b?'pk':'eq'};
+const sitT=e=>e.emptyNet?'en':sitOf(e.sit||'5x5');
 // В записи состава первое число — полевые «Челмета». При снятии вратаря в меньшинстве их может быть пять.
 const ourNetEmpty=e=>e.emptyNet===true||Number(String(e.sit||'').split('x')[0])>5;
 const LSIT={g:{eq:'5x5',pp:'5x4',pk:'4x5',en:'5x6'},ga:{eq:'5x5',pp:'4x5',pk:'5x4',en:'6x5'}}, LKIND={2:'minor',4:'double',5:'major',10:'misc'};
@@ -714,7 +715,7 @@ function sit(){
 }
 const SITW={eq:'Равные составы',pp:'Большинство',pk:'Меньшинство',en:'Пустые ворота'};
 const SITS={eq:'равные',pp:'большинство',pk:'меньшинство',en:'пустые ворота'};
-function sitOf(key){const [a,b]=key.split('x').map(Number);return a>b?'pp':a<b?'pk':'eq'}
+function sitOf(key){const [a,b]=key.split('x').map(Number);return a>5||b>5?'en':a>b?'pp':a<b?'pk':'eq'}
 
 /* буллиты: период 5; записи bg / bm (наш игрок забил / не забил), bga / bsv (соперник забил / вратарь отбил).
    В голы, броски, очки и плюс-минус не идут. Победный гол прибавляется к счёту по кнопке «Серия закончена». */
@@ -805,7 +806,7 @@ function renderInput(flashN){
     else if(m.k==='bga'||(m.k==='bsv'&&m.n==null)){t=AN[m.k]+(m.gk!=null?' · '+nm(m.gk):'')}
     else if(m.k==='pen'&&m.n==null){t='Командный штраф'+(m.serve?' · отбывал '+esc(m.serve):'')}
     else t=`${AN[m.k]} · ${nm(m.n)}`;
-    const sub=PS(m.p)+(m.src==='лист'?' · с бумажного листа':m.src==='лига'?' · по трансляции лиги':g.some(x=>x.lg)?' · по протоколу лиги':m.ts?' · '+new Date(m.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'')+(m.brk?' · в перерыве':'')+((gl||ga)&&(gl||ga).sit?' · '+SITS[sitOf((gl||ga).sit)]:'');
+    const sub=PS(m.p)+(m.src==='лист'?' · с бумажного листа':m.src==='лига'?' · по трансляции лиги':g.some(x=>x.lg)?' · по протоколу лиги':m.ts?' · '+new Date(m.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'')+(m.brk?' · в перерыве':'')+((gl||ga)&&(gl||ga).sit?' · '+SITS[sitT(gl||ga)]:'');
     return `<div class="it${cls}${m.gid===UI.lastGid&&i===0?' new':''}"><div class="tx"><b>${t}</b>${gl?`<span class="as">${ast}</span>`:''}<small>${sub}</small></div>${(gl||ga)&&m.src!=='лист'?`<button class="x ed" data-eg="${m.gid}" title="Изменить: кто забил, передачи, кто был на льду">✎</button>`:''}<button class="x" data-del="${m.gid}" title="Убрать эту запись">×</button></div>`}).join('');
   v.innerHTML=`<div class="main${pl&&!a?' picking':''}">
    ${SO?`<div class="col side"><div class="cap">Серия буллитов</div>
@@ -977,7 +978,7 @@ function renderSum(){
   rows+=`<tr class="t"><td class="l">Команда</td><td>${T.fw}–${T.fl}</td><td>${T.sh}</td><td>${T.g}</td><td>${T.a}</td><td>${T.bl}</td><td>${T.hit}</td><td>${T.to}</td><td title="${official?'Удаления ВХЛ':'ВХЛ не подтвердила данные'}">${teamPenalty}</td><td></td></tr>`;
   // голы
   const gl=S.ev.filter(e=>e.k==='g'||e.k==='ga').sort((x,y)=>(x.p-y.p)||((x.t||'99').localeCompare(y.t||'99'))||(x.id-y.id));
-  let f=0,a=0;const glr=gl.map(e=>{e.k==='g'?f++:a++;const as=e.asst||S.ev.filter(x=>x.gid===e.gid&&x.k==='a').map(x=>x.n);const ty=sitOf(e.sit||'5x5');
+  let f=0,a=0;const glr=gl.map(e=>{e.k==='g'?f++:a++;const as=e.asst||S.ev.filter(x=>x.gid===e.gid&&x.k==='a').map(x=>x.n);const ty=sitT(e);
     return `<div class="gl"><span class="t">${PS(e.p)}${e.t?' '+e.t:''}</span><span class="s">${rinkOrder(S.venue,f,a).join(':')}</span><span class="w">${e.k==='g'?nm(e.n)+(as.length?` <small>(${as.map(snm).join(', ')})</small>`:''):`<span style="color:var(--ink2)">${S.away}</span>`}</span><span class="tag ${ty}">${ty==='pk'&&e.k==='ga'?'<span style="color:var(--bad)">!</span> ':''}${SITS[ty]}</span></div>`}).reverse().join('');
   const pers=[1,2,3,4].filter(p=>(p<=S.cur||S.ev.some(e=>e.p===p))&&(UI.sumPer==='all'||p<=UI.sumPer));const c=(p,k)=>S.ev.filter(e=>e.p===p&&e.k===k).length;
   const cen=all.filter(x=>x.s.fw+x.s.fl).sort((x,y)=>(y.s.fw+y.s.fl)-(x.s.fw+x.s.fl));
@@ -1028,9 +1029,13 @@ addEventListener('message',e=>{if(!e.data)return;if(e.data.type==='lm-report-rea
 /* ---------- записи оператора за сезон из приёмника ---------- */
 const SEASON={data:null,at:0,busy:false,err:false,mode:'avg'};
 if(VIEW||WKEY){try{const c=JSON.parse(localStorage.getItem('lm_season')||'null');if(c?.data&&Number.isFinite(c.at)){SEASON.data=c.data;SEASON.at=c.at}}catch(e){}}
-async function loadSeason(){if(!API||!(WKEY||VIEW)||SEASON.busy||(SEASON.data&&Date.now()-SEASON.at<20000&&!SEASON.err))return;
+async function loadSeason(){if(!API||!(WKEY||VIEW)||SEASON.busy||(SEASON.data&&Date.now()-SEASON.at<20000&&!SEASON.err&&!SEASON.data.onIceError))return;
   SEASON.busy=true;if(UI.tab==='season')render();
-  try{const r=await api({op:'season'},30000);SEASON.data=r.season;SEASON.at=Date.now();SEASON.err=false;try{localStorage.setItem('lm_season',JSON.stringify({data:SEASON.data,at:SEASON.at}))}catch(e){}}
+  try{const r=await api({op:'season'},30000);
+    try{r.season.onIce=await loadSeasonOnIce(window.SEASON_HISTORY,r.season,api)}
+    catch(e){r.season.onIceError=true;const previous=SEASON.data?.onIce;
+      if(previous && previous.through===window.SEASON_HISTORY?.onIceBaseline?.through)r.season.onIce=previous}
+    SEASON.data=r.season;SEASON.at=Date.now();SEASON.err=false;try{localStorage.setItem('lm_season',JSON.stringify({data:SEASON.data,at:SEASON.at}))}catch(e){}}
   catch(e){SEASON.err=true}
   SEASON.busy=false;if(UI.tab==='season'&&!ov.classList.contains('on'))render()}
 function renderOperatorSeason(coverage){
@@ -1043,14 +1048,17 @@ function renderOperatorSeason(coverage){
   const last=SEASON.mode==='last'&&D.n>5, avg=SEASON.mode!=='sum';
   const fx=x=>(Math.round(x*10)/10).toFixed(1).replace('.',',').replace('-','−');
   const KS=['sh','g','a','bl','hit','to','pen'];
-  const cols=COLS.filter(([k])=>k==='fo'||k==='pm'||KS.includes(k));
+  const cols=[...COLS.filter(([k])=>k==='fo'||KS.includes(k)),['plus','Плюсы'],['minus','Минусы']];
   const all=D.players.map(p=>({p,gp:last?p.gp5:p.gp,t:last?p.t5:p.t})).filter(x=>x.gp>0).sort((a,b)=>(a.p.pos===b.p.pos?0:a.p.pos==='н'?-1:1)||a.p.n-b.p.n);
   const val=(x,k)=>avg?x.t[k]/x.gp:x.t[k];
   const mx={};for(const k of KS){mx[k]=Math.max(0,...all.map(x=>val(x,k)));mx[k+'c']=all.filter(x=>val(x,k)===mx[k]).length}
   const trend=(x,k)=>{if(!last||!x.p.gp)return '';const a=x.t[k]/x.gp,b=x.p.t[k]/x.p.gp;return Math.abs(a-b)>=.3&&Math.abs(a-b)>=b*.2?`<span class="tr">${a>b?'▲':'▼'}</span>`:''};
   const cell=(x,k)=>{const t=x.t;
     if(k==='fo'){const n=t.fw+t.fl;return n?`<td>${avg?Math.round(100*t.fw/n)+'<small>%</small>':t.fw+'–'+t.fl}</td>`:'<td class="z">·</td>'}
-    if(k==='pm'){if(!t.pmc)return '<td class="z">·</td>';const pl=(t.pmc+t.pm)/2,mi=(t.pmc-t.pm)/2;return `<td style="white-space:nowrap">${avg?`+${fx(pl/x.gp)} −${fx(mi/x.gp)}`:pmTxt(pl,mi)}</td>`}
+    if(k==='plus'||k==='minus'){
+      if(!t.pmc)return '<td class="z">·</td>';
+      const total=(t.pmc+(k==='plus'?t.pm:-t.pm))/2;
+      return `<td>${avg?fx(total/x.gp):total}</td>`}
     if(!t[k])return '<td class="z">·</td>';const q=val(x,k),lead=mx[k]===q&&mx[k+'c']===1&&all.length>1;
     return `<td>${avg?fx(q):q}${trend(x,k)}${lead&&['sh','a','bl','hit'].includes(k)?'<span class="dot" title="больше всех"></span>':''}${lead&&['to','pen'].includes(k)?'<span class="warn" title="больше всех">!</span>':''}</td>`};
   const {visible,pager}=seasonScreen.pageSlice(all);
@@ -1059,7 +1067,7 @@ function renderOperatorSeason(coverage){
     rows+=`<tr class="g"><td colspan="${cols.length+2}">${l}</td></tr>`;
     for(const x of group)rows+=`<tr><td class="l"><span class="no">${esc(x.p.n)}</span>${esc(x.p.name)}</td><td class="gp">${x.gp}</td>${cols.map(([k])=>cell(x,k)).join('')}</tr>`}
   const T=D.team,N=D.n,tv=(o,k)=>avg?fx(o[k]/N):o[k],fo=o=>o.fw+o.fl?(avg?Math.round(100*o.fw/(o.fw+o.fl))+'<small>%</small>':o.fw+'–'+o.fl):'·';
-  if(!last)rows+=`<tr class="t"><td class="l">Команда</td><td class="gp">${N}</td><td>${fo(T.t)}</td>${KS.map(k=>`<td>${tv(T.t,k)}</td>`).join('')}<td></td></tr>`;
+  if(!last)rows+=`<tr class="t"><td class="l">Команда</td><td class="gp">${N}</td><td>${fo(T.t)}</td>${KS.map(k=>`<td>${tv(T.t,k)}</td>`).join('')}<td></td><td></td></tr>`;
   const periods=[[1,'1-й период'],[2,'2-й период'],[3,'3-й период']];
   if(T.per[4]&&['fw','fl','ga',...KS].some(k=>T.per[4][k]>0))periods.push([4,'Овертайм']);
   const pr=periods.map(([p,l])=>{const o=T.per[p];return `<tr><td>${l}</td><td>${fx(o.g/N)} : ${fx(o.ga/N)}</td><td>${fx(o.sh/N)}</td><td>${o.fw+o.fl?Math.round(100*o.fw/(o.fw+o.fl))+'%':'·'}</td><td>${fx(o.to/N)}</td><td>${fx(o.pen/N)}</td></tr>`}).join('')
@@ -1096,7 +1104,7 @@ function goalSheet(ours,sc0,egid){sh.classList.remove('narrow');
     const slots=[...g.on];const sl=[];for(let i=0;i<Math.max(need(),slots.length);i++){const n=slots[i];sl.push(`<span class="slot${n!=null?(n===g.sc?' g':' f'):''}">${n!=null?n:''}</span>`)}
     const tile=p=>{const c=g.sc===p.n?'sc1':g.as.includes(p.n)?'as1':g.on.has(p.n)?'on1':'';const tg=c==='sc1'?'ГОЛ':c==='as1'?'ПАС':'';
       return `<button class="tl ${c}" data-t="${p.n}"><b>${p.n}</b><span>${p.name}</span>${tg?`<i>${tg}</i>`:''}</button>`};
-    sh.innerHTML=`<div class="row"><h2>${og?'Изменить гол':ours?'Гол':'Гол в наши ворота'}</h2><span class="sub">${PN(og?og.p:S.cur)} · ${SITW[sitOf(g.key)]} ${g.key.replace('x',' на ')}</span><button class="btn" style="height:44px;font-size:14px" data-chs>Изменить</button><span class="sp"></span><label class="sub">Время гола (можно пропустить) <input type="text" id="gT" value="${g.t}" placeholder="мм:сс" style="width:90px"></label></div>
+    sh.innerHTML=`<div class="row"><h2>${og?'Изменить гол':ours?'Гол':'Гол в наши ворота'}</h2><span class="sub">${PN(og?og.p:S.cur)} · ${SITW[og&&g.key===og.sit?sitT(og):g.key===s0.key&&!og?s0.type:sitOf(g.key)]} ${g.key.replace('x',' на ')}</span><button class="btn" style="height:44px;font-size:14px" data-chs>Изменить</button><span class="sp"></span><label class="sub">Время гола (можно пропустить) <input type="text" id="gT" value="${g.t}" placeholder="мм:сс" style="width:90px"></label></div>
      <div id="chs" style="display:none" class="row">${['5x5','4x4','3x3','5x4','5x3','4x3','4x5','3x5','3x4','6x5','5x6'].map(k=>`<button class="chipb${k===g.key?' on':''}" data-key="${k}">${k.replace('x',' на ')}</button>`).join('')}</div>
      ${ours?`<div class="steps">${[[1,'Кто забил',g.sc?nm(g.sc):'—'],[2,'Передачи',g.as.length?g.as.map(snm).join(', '):'—'],[3,'На льду',g.on.size+' из '+need()]].map(([n,a,b])=>`<button class="stp${g.step===n?' on':''}${g.step>n?' done':''}" data-step="${n}"><em>${g.step>n?'✓':n}</em><span>${a}<b>${b}</b></span></button>`).join('')}</div>`:'<div style="height:14px"></div>'}
      <div class="q">${q}</div>
@@ -1123,8 +1131,9 @@ function goalSheet(ours,sc0,egid){sh.classList.remove('narrow');
       push(gid,null,'ga',{sit:g.key,t:g.t,emptyNet,...(!emptyNet&&gk0()?{gk:gk0().n}:{})});
     }
     g.on.forEach(n=>push(gid,n,'pm',{v:ours?1:-1}));
-    const ty=sitOf(g.key);let msg='';const pensWas=JSON.stringify(S.pens);
-    if(ours&&ty==='pp')msg=goalEndsPen('them');if(!ours&&ty==='pk')msg=goalEndsPen('us');
+    const [us,them]=g.key.split('x').map(Number);
+    const usStrength=us-(S.pull.us||us>5?1:0),theirStrength=them-(S.pull.them||them>5?1:0);let msg='';const pensWas=JSON.stringify(S.pens);
+    if(ours&&usStrength>theirStrength)msg=goalEndsPen('them');if(!ours&&usStrength<theirStrength)msg=goalEndsPen('us');
     UI.lastGid=gid;save();close_();render();
     snack((ours?'Гол записан'+(g.sc!=null?' · бросок засчитан':''):'Пропущенный гол записан')+(msg?' · '+msg:''),'Отменить',()=>{delGroup(gid,true);if(msg){S.pens=JSON.parse(pensWas);save();render()}});
   };

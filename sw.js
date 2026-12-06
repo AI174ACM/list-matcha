@@ -1,10 +1,10 @@
 /* Лист матча: работа без сети.
    Страницы и опубликованные данные сезона: сначала сеть (3 секунды), нет сети — из памяти браузера.
    Шрифты и значки: из памяти браузера. */
-const CACHE_VERSION='15c5afb49df280c15878f9d9b6be168afdd87a91e7b188323b98457ca607a3d4'; // При публикации сюда подставляется хеш файлов сайта.
+const CACHE_VERSION='2d86dac4f6fa76bce8819fec744eeb60bc1835a32d0076b9e1b512401781ffc0'; // При публикации сюда подставляется хеш файлов сайта.
 const PREFIX='list-matcha:'+self.registration.scope+':';
 const C=PREFIX+CACHE_VERSION;
-const FILES=['./','otchet.html','league-penalties.js','season-history.js','season.css','season.js','season-export.js','season-xlsx.js','logos/382.png','manifest.webmanifest','icon-192.png','icon-512.png','fonts/Onest-cyrillic.woff2','fonts/Onest-latin.woff2','fonts/JetBrainsMono-cyrillic.woff2','fonts/JetBrainsMono-latin.woff2'];
+const FILES=['./','otchet.html','league-penalties.js','season-history.js','season-on-ice.js','season.css','season.js','season-export.js','season-xlsx.js','logos/382.png','manifest.webmanifest','icon-192.png','icon-512.png','fonts/Onest-cyrillic.woff2','fonts/Onest-latin.woff2','fonts/JetBrainsMono-cyrillic.woff2','fonts/JetBrainsMono-latin.woff2'];
 const freshRequest=file=>new Request(new URL(file,self.registration.scope),{cache:'reload'});
 async function installFiles(){
   const manifest=freshRequest('protocols/index.json');

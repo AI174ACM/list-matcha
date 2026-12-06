@@ -1140,7 +1140,7 @@ function vpApply(){
   }
   D.ev=ev;D.gdiff=diff;D.liga=true}
 const vpGoalBlock=v=>{const a=VP.goals.filter(x=>v==='m'||x.p===v);
-  return `<h3>голы · протокол лиги${v==='m'?'':' · за период'}</h3><p class="pens">${a.length?a.map(g=>`<span${g.team===D.home?'':' class="nd"'}><b>${g.t}</b> ${g.sc} ${g.team===D.home?`${g.n} ${esc(g.name)}${g.as.length?' ('+g.as.map(x=>esc(x.name)).join(', ')+')':''}`:`${esc(g.team)} — ${g.n} ${esc(g.name)}`}${g.sit==='pp'?' · бол.':g.sit==='pk'?' · мен.':g.sit==='en'?' · пуст. вор.':''}</span>`).join(''):'<span>голов не было</span>'}${D.gdiff+(D.ligaFix||0)?`<span class="nd">отличий от записей оператора: ${D.gdiff+(D.ligaFix||0)}</span>`:''}</p>`};
+  return `<h3>голы · протокол лиги${v==='m'?'':' · за период'}</h3><p class="pens">${a.length?a.map(g=>`<span${g.team===D.home?'':' class="nd"'}><b>${g.t}</b> ${g.sc} ${g.team===D.home?`${g.n} ${esc(g.name)}${g.as.length?' ('+g.as.map(x=>esc(x.name)).join(', ')+')':''}`:`${esc(g.team)} — ${g.n} ${esc(g.name)}`}${g.sit==='pp'?' · бол.':g.sit==='pk'?' · мен.':g.sit==='en'?' · пуст. вор.':''}</span>`).join(''):'<span>В протоколе нет записей о голах за выбранное время</span>'}${D.gdiff+(D.ligaFix||0)?`<span class="nd">отличий от записей оператора: ${D.gdiff+(D.ligaFix||0)}</span>`:''}</p>`};
 function vpLoad(force){const id=vpId();if(!id)return Promise.resolve();if(vpBusy)return id===vpRequestId?vpBusy:vpBusy.then(()=>vpId()===id?vpLoad(force):null);
   if(!force&&id===vpRequestId&&Date.now()-vpAt<45000)return Promise.resolve();vpAt=Date.now();vpRequestId=id;
   return vpBusy=(async()=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
@@ -1150,8 +1150,8 @@ function vpLoad(force){const id=vpId();if(!id)return Promise.resolve();if(vpBusy
       if(penalties){livePenalties=LeaguePenalties.merge(officialPenalties(),penalties);vpApply();updatePeriods();if(view!=null)show(view)}
       const doc=new DOMParser().parseFromString(html,'text/html');
       const teams=[...doc.querySelectorAll('.game__tablo .game__team-name')].map(el=>el.textContent.trim());
-      const per=leagueSide(teams,D.home,D.away)>=0?vpParse(doc):null,pens=vpPens(html),goals=vpGoals(html);
-      if(per){pens.homeL=teams[0];const was=VP&&VP.id===id?JSON.stringify([VP.per,VP.pens,VP.goals]):'';VP={id,per,pens,goals,teams,at:new Date()};vpApply();if(view!=null&&D&&vpId()===id&&JSON.stringify([per,pens,goals])!==was)show(view)}}catch(_){}
+      if(leagueSide(teams,D.home,D.away)>=0){
+        const per=vpParse(doc)||{},pens=vpPens(html),goals=vpGoals(html);pens.homeL=teams[0];const was=VP&&VP.id===id?JSON.stringify([VP.per,VP.pens,VP.goals]):'';VP={id,per,pens,goals,teams,at:new Date()};vpApply();if(view!=null&&D&&vpId()===id&&JSON.stringify([per,pens,goals])!==was)show(view)}}catch(_){}
     clearTimeout(t);vpBusy=null})()}
 
 function updatePeriods(){
