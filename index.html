@@ -916,7 +916,42 @@ function seasonOnIceSource(history, operator) {
 </script>
 <script>
 /* Данные книги сезона. У протоколов ВХЛ и журнала оператора разный охват. */
-function seasonExportSheets(history, operator, at) {
+// Подтверждённые уходы. Этот список также читает tools/build_club.py.
+const seasonDepartures = [
+  {"id":45834,"name":"Галлямов Амин"},
+  {"id":33773,"name":"Кисаков Александр"},
+  {"id":42362,"name":"Косачёв Егор"},
+  {"id":39509,"name":"Миць Захар"},
+  {"id":39208,"name":"Проничкин Артём","retiredFrom":"2026-12-06"},
+  {"id":34421,"name":"Шавеко Вадим"},
+  {"id":38463,"name":"Шерстнев Савелий"}
+];
+const departedSeasonIds = new Set(seasonDepartures.map(p=>p.id));
+
+function currentSeasonHistory(history){
+  if(!history)return history;
+  const active=p=>!departedSeasonIds.has(p.id);
+  return {...history,players:history.players.filter(active),goalies:history.goalies.filter(active)};
+}
+
+function currentOperatorPlayers(players,history){
+  // В журнале оператора обычно есть только фамилия и игровой номер.
+  const norm=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'е');
+  const identities=[...seasonDepartures,...(history?.players||[]),...(history?.goalies||[]),
+    ...CLUB.map(p=>({id:p.id,n:p.n,name:p.name+' '+p.first}))];
+  const matches=(p,name)=>norm(p.name)===name||norm(p.name).split(' ')[0]===name;
+  return (players||[]).filter(p=>{
+    if(p.id!=null)return !departedSeasonIds.has(Number(p.id));
+    const name=norm(p.name);
+    if(!seasonDepartures.some(d=>matches(d,name)))return true;
+    const names=identities.filter(d=>matches(d,name));
+    const numbered=names.filter(d=>d.n!=null&&p.n!=null&&Number(d.n)===Number(p.n));
+    return (numbered.length?numbered:names).some(d=>!departedSeasonIds.has(d.id));
+  });
+}
+
+function seasonExportSheets(sourceHistory, operator, at) {
+  const history=currentSeasonHistory(sourceHistory);
   const sheets = [];
   const official = history?.matches?.length > 0;
   if (!official && !operator) return sheets;
@@ -963,9 +998,9 @@ function seasonExportSheets(history, operator, at) {
     overview.push(['Матчи ВХЛ',games.length,leagueSource],['Победы',wins,null],['Поражения',games.length-wins,null],
       ['Заброшено шайб',total('goalsFor'),'По итоговым счетам, включая решающий буллит'],
       ['Пропущено шайб',total('goalsAgainst'),'По итоговым счетам, включая решающий буллит'],
-      ['Полевые игроки',history.players.length,'Выходили на лёд за «Челмет»'],
-      ...skaterGroups.map(([name,players]) => [name,players.length,'Амплуа по последнему сыгранному матчу']),
-      ['Вратари',history.goalies.length,'Выходили на лёд за «Челмет»']);
+      ['Полевые игроки',history.players.length,'Действующий состав с матчами за «Челмет»'],
+      ...skaterGroups.map(([name,players]) => [name,players.length,'Действующий состав · амплуа по последнему сыгранному матчу']),
+      ['Вратари',history.goalies.length,'Действующий состав с матчами за «Челмет»']);
     for (const [key,label] of [['pts','Лидеры по очкам'],['g','Лидеры по голам'],['a','Лидеры по передачам']]) {
       const candidates = key === 'a' ? [...history.players,...history.goalies.filter(p => Number.isFinite(p.a))] : history.players;
       const best = Math.max(...candidates.map(p => p[key]));
@@ -1031,13 +1066,14 @@ function seasonExportSheets(history, operator, at) {
       [col('Показатель',27),col('Всего',14),col('В среднем за матч',23,'decimal')],
       teamMeasures.map(([key,label]) => [label,team[key],ratio(team[key],operator.n)]));
 
+    const reportedPlayers=currentOperatorPlayers(operator.players,sourceHistory);
     function playerSheet(name, title, average, last) {
       const fmt = average ? 'decimal' : undefined;
       const columns = [col('Игрок',28),col('№',9),col('Амплуа',18),col('Матчи в заявке оператора',29),
         ...measures.map(([,label]) => col(label,Math.max(13,label.length+4),fmt)),
         col('Доля выигранных вбрасываний',31,'percent'),col('Плюсы',13,fmt),col('Минусы',13,fmt)];
       const rows = [];
-      for (const p of operator.players || []) {
+      for (const p of reportedPlayers) {
         const games = last ? p.gp5 : p.gp, t = last ? p.t5 : p.t;
         if (!games || !t) continue;
         const value = n => average ? ratio(n,games) : n;
@@ -1090,7 +1126,7 @@ const seasonScreen = (() => {
   const groups = {forwards:{label:'Нападающие',pos:'н'},defenders:{label:'Защитники',pos:'з'},goalies:{label:'Вратари',pos:'в'}};
   const section = new URLSearchParams(location.search).get('section');
   const state = {page:Object.hasOwn(pages,section)?section:'overview', group:'forwards', sort:'pts', descending:true, offset:0, query:''};
-  const history = () => window.SEASON_HISTORY;
+  const history = () => currentSeasonHistory(window.SEASON_HISTORY);
   const date = (iso, month='long') => new Intl.DateTimeFormat('ru-RU',{day:'numeric',month,timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
   const countWord = (n, forms) => forms[n%10===1&&n%100!==11?0:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?1:2];
   const gameCount = n => n+' '+countWord(n,['матч','матча','матчей']);
@@ -1161,7 +1197,6 @@ const seasonScreen = (() => {
 
   const skaterCols = [['gp','Игры'],['g','Голы'],['a','Передачи'],['pts','Очки'],['sog','Броски в створ'],['plus','Плюсы'],['minus','Минусы']];
   const goalieCols = [['gp','Игры'],['toi','Игровое время, мин:с'],['shots','Броски по воротам'],['ga','Пропущено'],['sv','Отражено'],['pct','% отражённых']];
-  const departedGoalies = new Set([38463]); // Савелий Шерстнев. Матчи за «Челмет» остаются в истории.
   const readValue = (p,key) => key==='pct'?shotsSaved(p):p[key];
   function pageSlice(rows) {
     const size=pageSize(), last=Math.max(0,Math.ceil(rows.length/size)-1);
@@ -1173,7 +1208,7 @@ const seasonScreen = (() => {
   function players(h) {
     const goalies=state.group==='goalies', cols=goalies?goalieCols:skaterCols;
     const role=groups[state.group].pos, query=tz(state.query);
-    const roster=goalies?h.goalies.filter(p=>!departedGoalies.has(p.id)):
+    const roster=goalies?h.goalies:
       h.players.map(p=>({...p,...seasonOnIceTotals(h,SEASON.data,p.id)}));
     const rows=roster.filter(p=>p.pos===role&&tz(p.name).includes(query)).sort((a,b)=>{
       const av=readValue(a,state.sort),bv=readValue(b,state.sort);
@@ -2017,7 +2052,7 @@ function renderOperatorSeason(coverage){
   const fx=x=>(Math.round(x*10)/10).toFixed(1).replace('.',',').replace('-','−');
   const KS=['sh','g','a','bl','hit','to','pen'];
   const cols=[...COLS.filter(([k])=>k==='fo'||KS.includes(k)),['plus','Плюсы'],['minus','Минусы']];
-  const all=D.players.map(p=>({p,gp:last?p.gp5:p.gp,t:last?p.t5:p.t})).filter(x=>x.gp>0).sort((a,b)=>(a.p.pos===b.p.pos?0:a.p.pos==='н'?-1:1)||a.p.n-b.p.n);
+  const all=currentOperatorPlayers(D.players,window.SEASON_HISTORY).map(p=>({p,gp:last?p.gp5:p.gp,t:last?p.t5:p.t})).filter(x=>x.gp>0).sort((a,b)=>(a.p.pos===b.p.pos?0:a.p.pos==='н'?-1:1)||a.p.n-b.p.n);
   const val=(x,k)=>avg?x.t[k]/x.gp:x.t[k];
   const mx={};for(const k of KS){mx[k]=Math.max(0,...all.map(x=>val(x,k)));mx[k+'c']=all.filter(x=>val(x,k)===mx[k]).length}
   const trend=(x,k)=>{if(!last||!x.p.gp)return '';const a=x.t[k]/x.gp,b=x.p.t[k]/x.p.gp;return Math.abs(a-b)>=.3&&Math.abs(a-b)>=b*.2?`<span class="tr">${a>b?'▲':'▼'}</span>`:''};

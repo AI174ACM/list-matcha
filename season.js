@@ -4,7 +4,7 @@ const seasonScreen = (() => {
   const groups = {forwards:{label:'Нападающие',pos:'н'},defenders:{label:'Защитники',pos:'з'},goalies:{label:'Вратари',pos:'в'}};
   const section = new URLSearchParams(location.search).get('section');
   const state = {page:Object.hasOwn(pages,section)?section:'overview', group:'forwards', sort:'pts', descending:true, offset:0, query:''};
-  const history = () => window.SEASON_HISTORY;
+  const history = () => currentSeasonHistory(window.SEASON_HISTORY);
   const date = (iso, month='long') => new Intl.DateTimeFormat('ru-RU',{day:'numeric',month,timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
   const countWord = (n, forms) => forms[n%10===1&&n%100!==11?0:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?1:2];
   const gameCount = n => n+' '+countWord(n,['матч','матча','матчей']);
@@ -75,7 +75,6 @@ const seasonScreen = (() => {
 
   const skaterCols = [['gp','Игры'],['g','Голы'],['a','Передачи'],['pts','Очки'],['sog','Броски в створ'],['plus','Плюсы'],['minus','Минусы']];
   const goalieCols = [['gp','Игры'],['toi','Игровое время, мин:с'],['shots','Броски по воротам'],['ga','Пропущено'],['sv','Отражено'],['pct','% отражённых']];
-  const departedGoalies = new Set([38463]); // Савелий Шерстнев. Матчи за «Челмет» остаются в истории.
   const readValue = (p,key) => key==='pct'?shotsSaved(p):p[key];
   function pageSlice(rows) {
     const size=pageSize(), last=Math.max(0,Math.ceil(rows.length/size)-1);
@@ -87,7 +86,7 @@ const seasonScreen = (() => {
   function players(h) {
     const goalies=state.group==='goalies', cols=goalies?goalieCols:skaterCols;
     const role=groups[state.group].pos, query=tz(state.query);
-    const roster=goalies?h.goalies.filter(p=>!departedGoalies.has(p.id)):
+    const roster=goalies?h.goalies:
       h.players.map(p=>({...p,...seasonOnIceTotals(h,SEASON.data,p.id)}));
     const rows=roster.filter(p=>p.pos===role&&tz(p.name).includes(query)).sort((a,b)=>{
       const av=readValue(a,state.sort),bv=readValue(b,state.sort);

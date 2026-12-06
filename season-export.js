@@ -1,5 +1,40 @@
 /* Данные книги сезона. У протоколов ВХЛ и журнала оператора разный охват. */
-function seasonExportSheets(history, operator, at) {
+// Подтверждённые уходы. Этот список также читает tools/build_club.py.
+const seasonDepartures = [
+  {"id":45834,"name":"Галлямов Амин"},
+  {"id":33773,"name":"Кисаков Александр"},
+  {"id":42362,"name":"Косачёв Егор"},
+  {"id":39509,"name":"Миць Захар"},
+  {"id":39208,"name":"Проничкин Артём","retiredFrom":"2026-12-06"},
+  {"id":34421,"name":"Шавеко Вадим"},
+  {"id":38463,"name":"Шерстнев Савелий"}
+];
+const departedSeasonIds = new Set(seasonDepartures.map(p=>p.id));
+
+function currentSeasonHistory(history){
+  if(!history)return history;
+  const active=p=>!departedSeasonIds.has(p.id);
+  return {...history,players:history.players.filter(active),goalies:history.goalies.filter(active)};
+}
+
+function currentOperatorPlayers(players,history){
+  // В журнале оператора обычно есть только фамилия и игровой номер.
+  const norm=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'е');
+  const identities=[...seasonDepartures,...(history?.players||[]),...(history?.goalies||[]),
+    ...CLUB.map(p=>({id:p.id,n:p.n,name:p.name+' '+p.first}))];
+  const matches=(p,name)=>norm(p.name)===name||norm(p.name).split(' ')[0]===name;
+  return (players||[]).filter(p=>{
+    if(p.id!=null)return !departedSeasonIds.has(Number(p.id));
+    const name=norm(p.name);
+    if(!seasonDepartures.some(d=>matches(d,name)))return true;
+    const names=identities.filter(d=>matches(d,name));
+    const numbered=names.filter(d=>d.n!=null&&p.n!=null&&Number(d.n)===Number(p.n));
+    return (numbered.length?numbered:names).some(d=>!departedSeasonIds.has(d.id));
+  });
+}
+
+function seasonExportSheets(sourceHistory, operator, at) {
+  const history=currentSeasonHistory(sourceHistory);
   const sheets = [];
   const official = history?.matches?.length > 0;
   if (!official && !operator) return sheets;
@@ -46,9 +81,9 @@ function seasonExportSheets(history, operator, at) {
     overview.push(['Матчи ВХЛ',games.length,leagueSource],['Победы',wins,null],['Поражения',games.length-wins,null],
       ['Заброшено шайб',total('goalsFor'),'По итоговым счетам, включая решающий буллит'],
       ['Пропущено шайб',total('goalsAgainst'),'По итоговым счетам, включая решающий буллит'],
-      ['Полевые игроки',history.players.length,'Выходили на лёд за «Челмет»'],
-      ...skaterGroups.map(([name,players]) => [name,players.length,'Амплуа по последнему сыгранному матчу']),
-      ['Вратари',history.goalies.length,'Выходили на лёд за «Челмет»']);
+      ['Полевые игроки',history.players.length,'Действующий состав с матчами за «Челмет»'],
+      ...skaterGroups.map(([name,players]) => [name,players.length,'Действующий состав · амплуа по последнему сыгранному матчу']),
+      ['Вратари',history.goalies.length,'Действующий состав с матчами за «Челмет»']);
     for (const [key,label] of [['pts','Лидеры по очкам'],['g','Лидеры по голам'],['a','Лидеры по передачам']]) {
       const candidates = key === 'a' ? [...history.players,...history.goalies.filter(p => Number.isFinite(p.a))] : history.players;
       const best = Math.max(...candidates.map(p => p[key]));
@@ -114,13 +149,14 @@ function seasonExportSheets(history, operator, at) {
       [col('Показатель',27),col('Всего',14),col('В среднем за матч',23,'decimal')],
       teamMeasures.map(([key,label]) => [label,team[key],ratio(team[key],operator.n)]));
 
+    const reportedPlayers=currentOperatorPlayers(operator.players,sourceHistory);
     function playerSheet(name, title, average, last) {
       const fmt = average ? 'decimal' : undefined;
       const columns = [col('Игрок',28),col('№',9),col('Амплуа',18),col('Матчи в заявке оператора',29),
         ...measures.map(([,label]) => col(label,Math.max(13,label.length+4),fmt)),
         col('Доля выигранных вбрасываний',31,'percent'),col('Плюсы',13,fmt),col('Минусы',13,fmt)];
       const rows = [];
-      for (const p of operator.players || []) {
+      for (const p of reportedPlayers) {
         const games = last ? p.gp5 : p.gp, t = last ? p.t5 : p.t;
         if (!games || !t) continue;
         const value = n => average ? ratio(n,games) : n;
