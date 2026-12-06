@@ -603,6 +603,8 @@ function signalPeriodEnd(){
   S.periodEnds ||= {};
   if(S.periodEnds[p]===id)return;
   S.periodEnds[p]=id;
+  S.periodEndedAt ||= {};
+  S.periodEndedAt[p]=Date.now();
   save();sync.soon(0);render();
 }
 function perNext(){ if(S.cur>=5)return;
@@ -1146,7 +1148,7 @@ function menuSheet(){sh.classList.remove('narrow');
     if(m==='roster')rosterSheet();
     if(m==='past')pastSheet();
     if(m==='wipe'){sh.innerHTML=`<h2>Очистить матч</h2><p class="sub">Все записи этого матча сотрутся — здесь и в таблице. Состав и пятёрки останутся. Подходит после репетиции: завтра начнёте с чистого листа.</p><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-x>Отмена</button><button class="btn acc" data-m="wipeok">Очистить матч</button></div>`}
-    if(m==='wipeok'){const bak=JSON.stringify(S);Object.assign(S,{ev:[],pens:[],pull:{us:false,them:false},cur:1,nextId:1,periodEnds:{},source:'',sheetP1:'',cleared:true});UI.act=UI.pl=UI.lastGid=null;UI.tab='input';save();close_();render();
+    if(m==='wipeok'){const bak=JSON.stringify(S);Object.assign(S,{ev:[],pens:[],pull:{us:false,them:false},cur:1,nextId:1,periodEnds:{},periodEndedAt:{},source:'',sheetP1:'',cleared:true});UI.act=UI.pl=UI.lastGid=null;UI.tab='input';save();close_();render();
       snack('Матч очищен — записей нет','Вернуть записи',()=>{S=norm(JSON.parse(bak));save();render()})}
     if(m==='new'){sh.innerHTML=`<h2>Новый матч</h2><p class="sub">Текущий матч никуда не денется — он останется в «Прошлых матчах». Дальше отметите, кто сегодня играет.</p><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-x>Отмена</button><button class="btn acc" data-m="newok">Начать новый матч</button></div>`}
     if(m==='newok'){archive(S);S=emptyMatch(S);save();UI.tab='input';UI.act=UI.pl=null;render();rosterSheet(true)}

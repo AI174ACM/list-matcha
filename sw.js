@@ -1,7 +1,7 @@
 /* Лист матча: работа без сети.
    Страницы и опубликованные данные сезона: сначала сеть (3 секунды), нет сети — из памяти браузера.
    Шрифты и значки: из памяти браузера. */
-const CACHE_VERSION='1194a8d7564cce985a00d9934045d01a88434b2ad346c04906d89164888c85ab'; // При публикации сюда подставляется хеш файлов сайта.
+const CACHE_VERSION='6048f139a564da2a11c5ffcd961b88055d3c4680607f253d54fb5ca0ca87a2d2'; // При публикации сюда подставляется хеш файлов сайта.
 const PREFIX='list-matcha:'+self.registration.scope+':';
 const C=PREFIX+CACHE_VERSION;
 const FILES=['./','otchet.html','league-penalties.js','season-history.js','season.css','season.js','season-export.js','season-xlsx.js','logos/382.png','manifest.webmanifest','icon-192.png','icon-512.png','fonts/Onest-cyrillic.woff2','fonts/Onest-latin.woff2','fonts/JetBrainsMono-cyrillic.woff2','fonts/JetBrainsMono-latin.woff2'];
