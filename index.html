@@ -250,7 +250,7 @@ html[data-theme="tiles"] .act.goal{font-size:24px;letter-spacing:.06em}
 html[data-theme="tiles"] .top{padding:0 12px} html[data-theme="tiles"] .strip{padding-right:12px}
 html[data-theme="tiles"] .chipb{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)} html[data-theme="tiles"] .chipb.on{background:var(--ink);color:#fff}
 .pb{text-align:center}
-.tl.gkt .gn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;max-width:100%}
+.tl.gkt .gn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;width:100%}
 .tl.gkt.wide{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center}
 .tl.gkt.wide i{margin:0;gap:6px;align-self:stretch;width:100%;justify-content:center;border-left:2px solid rgba(var(--accT),.35);font-size:12px}
 .tl.gkt.wide i u{font-size:clamp(18px,1.5vw,24px)}
@@ -1382,7 +1382,7 @@ const today=()=>new Date().toLocaleDateString('ru-RU');
 const MOD=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl+';
 /* ---------- данные ---------- */
 /* База игроков клуба (собирает tools/build_club.py): id лиги, номер, фамилия, имя, амплуа (н / з / в), sub — центр «ц» / край «к», ph — есть фото */
-const CLUB=/*CLUB*/[{"id":40434,"n":12,"name":"Рыков","first":"Александр","pos":"н","sub":"к","ph":1},{"id":20335,"n":14,"name":"Зиновьев","first":"Илья","pos":"н","sub":"к","ph":1},{"id":null,"name":"Щукин","first":"Егор","sub":"","ph":0,"n":22,"pos":"н","trialFrom":"2026-12-06"},{"id":44554,"n":24,"name":"Ерофеев","first":"Михаил","pos":"н","sub":"ц","ph":1},{"id":16234,"n":29,"name":"Мокин","first":"Михаил","pos":"н","sub":"к","ph":1},{"id":42559,"n":34,"name":"Гусманов","first":"Филат","pos":"н","sub":"к","ph":1},{"id":34412,"n":37,"name":"Удот","first":"Артём","pos":"н","sub":"к","ph":1},{"id":44552,"n":41,"name":"Еуст","first":"Владислав","pos":"н","sub":"ц","ph":1},{"id":18993,"n":42,"name":"Шаров","first":"Александр","pos":"н","sub":"ц","ph":1,"fo":1},{"id":45250,"n":44,"name":"Кожевников","first":"Роман","pos":"н","sub":"к","ph":1},{"id":41574,"n":50,"name":"Екимов","first":"Никита","pos":"н","sub":"к","ph":1},{"id":40432,"n":57,"name":"Телегин","first":"Никита","pos":"н","sub":"ц","ph":1,"fo":1},{"id":34043,"n":58,"name":"Кондырев","first":"Кирилл","pos":"н","sub":"ц","ph":1,"fo":1},{"id":43634,"n":61,"name":"Козырских","first":"Матвей","pos":"н","sub":"ц","ph":1},{"id":44689,"n":64,"name":"Кулагин","first":"Артемий","pos":"н","sub":"к","ph":1},{"id":42468,"n":67,"name":"Щеколдин","first":"Кирилл","pos":"н","sub":"цк","ph":1},{"id":43487,"n":71,"name":"Киреев","first":"Тимофей","pos":"н","sub":"к","ph":1},{"id":39964,"n":87,"name":"Ануфриенко","first":"Никита","pos":"н","sub":"к","ph":1},{"id":42476,"n":90,"name":"Головнёв","first":"Егор","pos":"н","sub":"цк","ph":1,"fo":1},{"id":44661,"n":91,"name":"Цыплаков","first":"Глеб","pos":"н","sub":"к","ph":1},{"id":40373,"n":95,"name":"Агламзянов","first":"Руслан","pos":"н","sub":"ц","ph":1,"fo":1},{"id":42265,"n":97,"name":"Матюшин","first":"Андрей","pos":"н","sub":"к","ph":1},{"id":42033,"n":98,"name":"Колодий","first":"Леонид","pos":"н","sub":"к","ph":1},{"id":15979,"n":5,"name":"Бородкин","first":"Артём","pos":"з","sub":"","ph":1},{"id":43307,"n":18,"name":"Миканович","first":"Доминик","pos":"з","sub":"","ph":1},{"id":39208,"n":21,"name":"Проничкин","first":"Артём","pos":"з","sub":"","ph":1,"retiredFrom":"2026-12-06"},{"id":42810,"n":26,"name":"Коваленко","first":"Александр","pos":"з","sub":"","ph":1},{"id":41691,"n":28,"name":"Потапов","first":"Филипп","pos":"з","sub":"","ph":1},{"id":null,"name":"Ткач","first":"Савелий","sub":"","ph":0,"n":33,"pos":"з","trialFrom":"2026-12-06"},{"id":43632,"n":65,"name":"Борбузанов","first":"Герман","pos":"з","sub":"","ph":1},{"id":42465,"n":77,"name":"Родионов","first":"Марк","pos":"з","sub":"","ph":1},{"id":44368,"n":80,"name":"Семенихин","first":"Максим","pos":"з","sub":"","ph":1},{"id":42453,"n":81,"name":"Исаков","first":"Ярослав","pos":"з","sub":"","ph":1},{"id":43213,"n":86,"name":"Сивирчуков","first":"Владимир","pos":"з","sub":"","ph":1},{"id":42814,"n":89,"name":"Федосеев","first":"Ярослав","pos":"з","sub":"","ph":1},{"id":41522,"n":30,"name":"Утенков","first":"Денис","pos":"в","sub":"","ph":1},{"id":42540,"n":31,"name":"Подомацкий","first":"Максим","pos":"в","sub":"","ph":1},{"id":40429,"n":93,"name":"Мошаров","first":"Данил","pos":"в","sub":"","ph":1},{"id":46389,"n":11,"name":"Петров","first":"Арсений","pos":"н","sub":"","ph":1,"t":"бм"},{"id":45877,"n":13,"name":"Юрков","first":"Никита","pos":"н","sub":"","ph":1,"t":"бм"},{"id":46383,"n":16,"name":"Бащенко","first":"Дмитрий","pos":"н","sub":"","ph":1,"t":"бм"},{"id":43818,"n":19,"name":"Сокольский","first":"Иван","pos":"н","sub":"","ph":1,"t":"бм"},{"id":45876,"n":23,"name":"Сунцов","first":"Александр","pos":"н","sub":"","ph":1,"t":"бм"},{"id":45215,"n":32,"name":"Драй","first":"Роман","pos":"н","sub":"","ph":1,"t":"бм"},{"id":42812,"n":55,"name":"Расторгуев","first":"Степан","pos":"н","sub":"","ph":1,"t":"бм"},{"id":46397,"n":56,"name":"Ямалов","first":"Шамиль","pos":"н","sub":"","ph":1,"t":"бм"},{"id":45341,"n":85,"name":"Фролов","first":"Григорий","pos":"н","sub":"","ph":1,"t":"бм"},{"id":42032,"n":38,"name":"Каряев","first":"Кирилл","pos":"з","sub":"","ph":1,"t":"бм"},{"id":45216,"n":59,"name":"Шагалов","first":"Александр","pos":"з","sub":"","ph":1,"t":"бм"},{"id":45861,"n":68,"name":"Тетин","first":"Богдан","pos":"з","sub":"","ph":1,"t":"бм"},{"id":44870,"n":75,"name":"Орлов","first":"Савелий","pos":"з","sub":"","ph":1,"t":"бм"},{"id":46384,"n":96,"name":"Галкин","first":"Богдан","pos":"з","sub":"","ph":1,"t":"бм"},{"id":46390,"n":43,"name":"Плотников","first":"Кирилл","pos":"в","sub":"","ph":1,"t":"бм"},{"id":45214,"n":84,"name":"Боров","first":"Михаил","pos":"в","sub":"","ph":1,"t":"бм"}]/*END*/;
+const CLUB=/*CLUB*/[{"id":40434,"n":12,"name":"Рыков","first":"Александр","pos":"н","sub":"к","ph":1},{"id":20335,"n":14,"name":"Зиновьев","first":"Илья","pos":"н","sub":"к","ph":1},{"id":44554,"n":24,"name":"Ерофеев","first":"Михаил","pos":"н","sub":"ц","ph":1},{"id":16234,"n":29,"name":"Мокин","first":"Михаил","pos":"н","sub":"к","ph":1},{"id":null,"name":"Щукин","first":"Егор","sub":"","ph":0,"n":33,"pos":"н","trialFrom":"2026-12-06","previousN":22,"numberFrom":"2026-12-08"},{"id":42559,"n":34,"name":"Гусманов","first":"Филат","pos":"н","sub":"к","ph":1},{"id":34412,"n":37,"name":"Удот","first":"Артём","pos":"н","sub":"к","ph":1},{"id":44552,"n":41,"name":"Еуст","first":"Владислав","pos":"н","sub":"ц","ph":1},{"id":18993,"n":42,"name":"Шаров","first":"Александр","pos":"н","sub":"ц","ph":1,"fo":1},{"id":45250,"n":44,"name":"Кожевников","first":"Роман","pos":"н","sub":"к","ph":1},{"id":41574,"n":50,"name":"Екимов","first":"Никита","pos":"н","sub":"к","ph":1},{"id":40432,"n":57,"name":"Телегин","first":"Никита","pos":"н","sub":"ц","ph":1,"fo":1},{"id":34043,"n":58,"name":"Кондырев","first":"Кирилл","pos":"н","sub":"ц","ph":1,"fo":1},{"id":43634,"n":61,"name":"Козырских","first":"Матвей","pos":"н","sub":"ц","ph":1},{"id":44689,"n":64,"name":"Кулагин","first":"Артемий","pos":"н","sub":"к","ph":1},{"id":42468,"n":67,"name":"Щеколдин","first":"Кирилл","pos":"н","sub":"цк","ph":1},{"id":43487,"n":71,"name":"Киреев","first":"Тимофей","pos":"н","sub":"к","ph":1},{"id":39964,"n":87,"name":"Ануфриенко","first":"Никита","pos":"н","sub":"к","ph":1},{"id":42476,"n":90,"name":"Головнёв","first":"Егор","pos":"н","sub":"цк","ph":1,"fo":1},{"id":44661,"n":91,"name":"Цыплаков","first":"Глеб","pos":"н","sub":"к","ph":1},{"id":40373,"n":95,"name":"Агламзянов","first":"Руслан","pos":"н","sub":"ц","ph":1,"fo":1},{"id":42265,"n":97,"name":"Матюшин","first":"Андрей","pos":"н","sub":"к","ph":1},{"id":42033,"n":98,"name":"Колодий","first":"Леонид","pos":"н","sub":"к","ph":1},{"id":15979,"n":5,"name":"Бородкин","first":"Артём","pos":"з","sub":"","ph":1},{"id":43307,"n":18,"name":"Миканович","first":"Доминик","pos":"з","sub":"","ph":1},{"id":39208,"n":21,"name":"Проничкин","first":"Артём","pos":"з","sub":"","ph":1,"retiredFrom":"2026-12-06"},{"id":null,"name":"Ткач","first":"Савелий","sub":"","ph":0,"n":22,"pos":"з","trialFrom":"2026-12-06","previousN":33,"numberFrom":"2026-12-08"},{"id":42810,"n":26,"name":"Коваленко","first":"Александр","pos":"з","sub":"","ph":1},{"id":41691,"n":28,"name":"Потапов","first":"Филипп","pos":"з","sub":"","ph":1},{"id":43632,"n":65,"name":"Борбузанов","first":"Герман","pos":"з","sub":"","ph":1},{"id":42465,"n":77,"name":"Родионов","first":"Марк","pos":"з","sub":"","ph":1},{"id":44368,"n":80,"name":"Семенихин","first":"Максим","pos":"з","sub":"","ph":1},{"id":42453,"n":81,"name":"Исаков","first":"Ярослав","pos":"з","sub":"","ph":1},{"id":43213,"n":86,"name":"Сивирчуков","first":"Владимир","pos":"з","sub":"","ph":1},{"id":42814,"n":89,"name":"Федосеев","first":"Ярослав","pos":"з","sub":"","ph":1},{"id":24799,"name":"Мыльников","first":"Сергей","sub":"","ph":0,"n":20,"pos":"в","matchDay":"2026-12-08"},{"id":41522,"n":30,"name":"Утенков","first":"Денис","pos":"в","sub":"","ph":1},{"id":42540,"n":31,"name":"Подомацкий","first":"Максим","pos":"в","sub":"","ph":1},{"id":40429,"n":93,"name":"Мошаров","first":"Данил","pos":"в","sub":"","ph":1},{"id":46389,"n":11,"name":"Петров","first":"Арсений","pos":"н","sub":"","ph":1,"t":"бм"},{"id":45877,"n":13,"name":"Юрков","first":"Никита","pos":"н","sub":"","ph":1,"t":"бм"},{"id":46383,"n":16,"name":"Бащенко","first":"Дмитрий","pos":"н","sub":"","ph":1,"t":"бм"},{"id":43818,"n":19,"name":"Сокольский","first":"Иван","pos":"н","sub":"","ph":1,"t":"бм"},{"id":45876,"n":23,"name":"Сунцов","first":"Александр","pos":"н","sub":"","ph":1,"t":"бм"},{"id":45215,"n":32,"name":"Драй","first":"Роман","pos":"н","sub":"","ph":1,"t":"бм"},{"id":42812,"n":55,"name":"Расторгуев","first":"Степан","pos":"н","sub":"","ph":1,"t":"бм"},{"id":46397,"n":56,"name":"Ямалов","first":"Шамиль","pos":"н","sub":"","ph":1,"t":"бм"},{"id":45341,"n":85,"name":"Фролов","first":"Григорий","pos":"н","sub":"","ph":1,"t":"бм"},{"id":42032,"n":38,"name":"Каряев","first":"Кирилл","pos":"з","sub":"","ph":1,"t":"бм"},{"id":45216,"n":59,"name":"Шагалов","first":"Александр","pos":"з","sub":"","ph":1,"t":"бм"},{"id":45861,"n":68,"name":"Тетин","first":"Богдан","pos":"з","sub":"","ph":1,"t":"бм"},{"id":44870,"n":75,"name":"Орлов","first":"Савелий","pos":"з","sub":"","ph":1,"t":"бм"},{"id":46384,"n":96,"name":"Галкин","first":"Богдан","pos":"з","sub":"","ph":1,"t":"бм"},{"id":46390,"n":43,"name":"Плотников","first":"Кирилл","pos":"в","sub":"","ph":1,"t":"бм"},{"id":45214,"n":84,"name":"Боров","first":"Михаил","pos":"в","sub":"","ph":1,"t":"бм"}]/*END*/;
 /* команды ВХЛ — подсказка в поле «Соперник» (из большого проекта, lyudi.json) */
 const TEAMS=[["АКМ",789],["Барс",488],["Буран",68],["Горняк-УГМК",794],["Дизель",35],["Динамо СПб",571],["Динамо-Алтай",415],["Зауралье",109],["Звезда",518],["Ижсталь",48],["Магнитка",892],["Металлург Нк",31],["Молот",32],["Нефтяник",61],["Олимпия",39],["Омские Крылья",795],["Рубин",108],["Рязань-ВДВ",196],["СКА-ВМФ",210],["Сокол Кр",318],["Торос",192],["ХК Калуга",926],["ХК Кристалл С",294],["ХК Норильск",859],["ХК Тамбов",163],["Химик",6],["ЦСК ВВС",46],["Челмет",382],["Югра",213],["Южный Урал",81]];
 /* календарь «Челмета» (tools/build_calendar.py): дата, id соперника, 1 — дома, время по Москве */
@@ -1442,26 +1442,49 @@ function seedMatch(){
     savedAt:null};
 }
 
-const rosterRevision='2026-12-06';
+const rosterRevision='2026-12-08';
 const rosterDay=date=>String(date||'').split('.').reverse().join('-');
-const availableOn=(c,day)=>(!c.retiredFrom||day<c.retiredFrom)&&(!c.trialFrom||day>=c.trialFrom);
+const availableOn=(c,day)=>(!c.retiredFrom||day<c.retiredFrom)&&(!c.trialFrom||day>=c.trialFrom)&&(!c.matchDay||day===c.matchDay);
+const numberOn=(c,day)=>c.numberFrom&&day<c.numberFrom?{...c,n:c.previousN}:c;
 function updatedRoster(roster,date){
   const day=rosterDay(date);
-  if(day<rosterRevision)return roster;
+  if(day<'2026-12-06')return roster;
+  const trials=CLUB.filter(c=>c.trialFrom&&availableOn(c,day)).map(c=>numberOn(c,day));
   const result=roster.filter(p=>!CLUB.some(c=>c.retiredFrom&&day>=c.retiredFrom&&
     (p.id===c.id||tz(p.name)===tz(c.name))));
-  for(const c of CLUB){
-    if(c.trialFrom&&availableOn(c,day)&&!result.some(p=>p.n===c.n))
-      result.push(rcopy(c));
+  // Оба номера меняются одновременно, с сохранением места в звене и отметки «играет».
+  const corrected=result.map(p=>{
+    const c=trials.find(c=>tz(c.name)===tz(p.name));
+    return c&&c.n!==p.n?{...p,n:c.n}:p;
+  });
+  const unique=new Set(corrected.map(p=>p.n)).size===corrected.length;
+  const players=unique?corrected:result;
+  for(const c of trials){
+    if(!players.some(p=>p.n===c.n||tz(p.name)===tz(c.name)))players.push(rcopy(c));
   }
-  return result;
+  return players;
+}
+function matchGoalies(date,previous){
+  const day=rosterDay(date);
+  const entry=c=>({id:c.id,n:c.n,name:c.name});
+  const defaults=DEFG.map(n=>entry(CLUB.find(c=>c.pos==='в'&&c.n===n)));
+  const pair=(previous||defaults).map((g,i)=>g&&cById(g.id)?.matchDay&&cById(g.id).matchDay!==day?defaults[i]:g);
+  const starter=CLUB.find(c=>c.pos==='в'&&c.matchDay===day);
+  if(starter){
+    const backup=pair[1]?.id===starter.id?pair[0]:pair[1];
+    return [entry(starter),backup||null];
+  }
+  if(pair[0]&&pair[0].id===pair[1]?.id)pair[1]=null;
+  return pair;
 }
 function emptyMatch(from){const date=today(),r=updatedRoster((from||seedMatch()).roster.map(rcopy),date);
-  return {v:1,id:mkId(),home:from?from.home:'Челмет',away:'Соперник',venue:from?from.venue:'ДОМА',date,roster:r,rosterRevision,ev:[],nextId:1,pens:[],pull:{us:false,them:false},cur:1,source:'',sheetP1:'',...(from&&from.gk?{gk:from.gk}:{})}}
+  return {v:1,id:mkId(),home:from?from.home:'Челмет',away:'Соперник',venue:from?from.venue:'ДОМА',date,roster:r,rosterRevision,ev:[],nextId:1,pens:[],pull:{us:false,them:false},cur:1,source:'',sheetP1:'',gk:matchGoalies(date,from?.gk)}}
 function norm(m){ // перенос с прошлых версий и из файлов
   if(!m.id)m.id=mkId(); if(!m.pens)m.pens=[]; if(m.pull==null)m.pull={us:false,them:false}; if(!m.ev)m.ev=[]; if(!m.nextId)m.nextId=1+Math.max(0,...m.ev.map(e=>e.id));
-  if(!m.ev.length&&m.rosterRevision!==rosterRevision&&rosterDay(m.date)>=rosterRevision){
-    m.roster=updatedRoster(m.roster,m.date);m.rosterRevision=rosterRevision;
+  const revision=rosterDay(m.date)>=rosterRevision?rosterRevision:'2026-12-06';
+  if(!m.ev.length&&m.rosterRevision!==revision&&rosterDay(m.date)>=revision){
+    m.roster=updatedRoster(m.roster,m.date);m.rosterRevision=revision;
+    if(revision===rosterRevision&&(m.home||'Челмет')==='Челмет')m.gk=matchGoalies(m.date,m.gk);
   }
   for(const e of m.ev){ if((e.k==='g'||e.k==='ga')&&!e.sit){
     if(e.t&&/бол/.test(e.t)){e.sit='4x5';e.t=e.t.replace(/\s*бол\.?/,'')} else e.sit='5x5';
@@ -2208,8 +2231,13 @@ function rosterSheet(isNew){sh.classList.remove('narrow');
   attach();R.forEach(p=>{if(p.out||!p.ln){delete p.ln;delete p.sl}});
   if(!R.some(p=>p.ln)){let k=0;R.forEach(p=>{const d=DEFL[p.n],c=p.id&&cById(p.id);if(d&&c&&!p.out&&!at(d[0],d[1])){p.ln=d[0];p.sl=d[1];k++}});
     if(k){tidy();note='<b>Пятёрки — как на афише клуба 15.11, поправьте под сегодня.</b>'}}
-  if(!S.gk)G=DEFG.map(n=>{const c=CLUB.find(c=>c.pos==='в'&&c.n===n);return c?{id:c.id,n:c.n,name:c.name}:null});
-  const pool=()=>CLUB.filter(c=>c.pos!=='в'&&availableOn(c,rosterDay(f.d))).map(c=>({...c,sub:subOf(c)})).concat(R.filter(p=>!p.id&&!CLUB.some(c=>!c.id&&c.n===p.n&&tz(c.name)===tz(p.name))).map(p=>({n:p.n,name:p.name,first:'',pos:p.pos,sub:SUB['n'+p.n]||''})));
+  if(!S.gk)G=matchGoalies(f.d);
+  let lineupDate=f.d;
+  const updateDate=()=>{
+    if(lineupDate===f.d||S.ev.length)return;
+    R=updatedRoster(R,f.d);G=matchGoalies(f.d,G);lineupDate=f.d;
+  };
+  const pool=()=>CLUB.filter(c=>c.pos!=='в'&&availableOn(c,rosterDay(f.d))).map(c=>({...numberOn(c,rosterDay(f.d)),sub:subOf(c)})).concat(R.filter(p=>!p.id&&!CLUB.some(c=>!c.id&&c.n===p.n&&tz(c.name)===tz(p.name))).map(p=>({n:p.n,name:p.name,first:'',pos:p.pos,sub:SUB['n'+p.n]||''})));
   const candidateKey=c=>c.id?'i'+c.id:'n'+c.n+'|'+c.name;
   const rOf=c=>R.find(p=>c.id?p.id===c.id:(!p.id&&p.n===c.n&&tz(p.name)===tz(c.name)));
   const place=(c,ln,sl)=>{let r=rOf(c);
@@ -2233,7 +2261,7 @@ function rosterSheet(isNew){sh.classList.remove('narrow');
   const popup=()=>{const old=sh.querySelector('.lpop');if(old)old.remove();if(!sel)return;
     const isG=sel.g!=null,sl=sel.sl,cur=isG?G[sel.g]:at(sel.ln,sl),want=isG?null:slotPos(sl);
     let c1=[],c2=[],h2='Амплуа не размечено';
-    if(isG)c1=CLUB.filter(c=>c.pos==='в');
+    if(isG)c1=CLUB.filter(c=>c.pos==='в'&&availableOn(c,rosterDay(f.d)));
     else if(showAll||!want)c1=pool();
     else if(want==='з'){c1=pool().filter(c=>c.pos==='з');if(sel.ln===4){c2=pool().filter(c=>c.pos==='н');h2='Нападающие — если играете в 13 нападающих и 7 защитников'}}
     else{const L=sl==='c'?'ц':'к',f=pool().filter(c=>c.pos==='н');c1=f.filter(c=>c.sub.includes(L));c2=f.filter(c=>!c.sub)}
@@ -2302,7 +2330,7 @@ function rosterSheet(isNew){sh.classList.remove('narrow');
   if(sync.on()){sh.ondragover=e=>{e.preventDefault();sh.classList.add('drag')};sh.ondragleave=e=>{if(!sh.contains(e.relatedTarget))sh.classList.remove('drag')};
     sh.ondrop=e=>{e.preventDefault();sh.classList.remove('drag');scan(e.dataTransfer.files[0])}}
   sh.onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.team){fA.value=b.dataset.team;f.a=b.dataset.team;tdd(false);return}
-    if(b&&b.dataset.cal){keep();const g=CAL[+b.dataset.cal],t=TEAMS.find(t=>t[1]===g[1]);f.a=t[0];f.d=g[0];ven=g[2]?'ДОМА':'ВЫЕЗД';touched=true;draw();return}tdd(!!e.target.closest('#fA'));
+    if(b&&b.dataset.cal){keep();const g=CAL[+b.dataset.cal],t=TEAMS.find(t=>t[1]===g[1]);f.a=t[0];f.d=g[0];updateDate();ven=g[2]?'ДОМА':'ВЫЕЗД';touched=true;draw();return}tdd(!!e.target.closest('#fA'));
     if(sel&&!e.target.closest('.lpop,[data-s],[data-g]')){keep();sel=null;showAll=false;if(!b){draw();return}}
     if(!b)return;if(busy&&!('x' in b.dataset))return;keep();if(b.dataset.t||'add' in b.dataset||'list' in b.dataset||b.dataset.c||b.dataset.u||'rm' in b.dataset)touched=true;
     if(b.dataset.s){const [l,s_]=b.dataset.s.split('|');const same=sel&&sel.ln===+l&&sel.sl===s_;sel=same?null:{ln:+l,sl:s_};showAll=false;draw();return}
@@ -2326,7 +2354,7 @@ function rosterSheet(isNew){sh.classList.remove('narrow');
     if('cloud' in b.dataset){cloud();return}
     if('file' in b.dataset){fi.click();return}
     if('x' in b.dataset){close_();return}
-    if('ok' in b.dataset){if(list)fromList();if(!R.some(p=>!p.out)){snack('Отметьте хотя бы одного игрока','Понятно',()=>{});return}
+    if('ok' in b.dataset){if(list)fromList();updateDate();if(!R.some(p=>!p.out)){snack('Отметьте хотя бы одного игрока','Понятно',()=>{});return}
       R.forEach(p=>delete p.fresh);tidy();S.gk=G.slice(0,2);Object.assign(S,{roster:srt().map(rcopy),home:f.h.trim()||'Челмет',away:f.a.trim()||'Соперник',date:f.d.trim()||today(),venue:ven});
       sync.flag('lm_rdirty',true);save();close_();render()}};
   draw();open_(); if(isNew&&sync.on()&&!sync.flag('lm_rdirty'))cloud(true);
