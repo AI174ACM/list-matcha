@@ -1392,7 +1392,7 @@ const LOGOS=1;   /* 0 — логотипы не выложены */
 const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tz=x=>String(x||"").toLowerCase().replace(/ё/g,"е").trim();
 const logo=name=>{const t=LOGOS&&TEAMS.find(t=>tz(t[0])===tz(name));return t?`<img class="lg" src="logos/${t[1]}.png" alt="" onerror="this.remove()">`:""};
-const PHOTOS=0;   /* 0 — фото не выложены на сайт (подставляется при публикации) */
+const PHOTOS=1;   /* 0 — фото не выложены на сайт (подставляется при публикации) */
 /* расстановка с афиши клуба 15.11.2026 — берётся, пока пятёрки ни разу не расставляли */
 const DEFL={90:[1,'lw'],42:[1,'c'],50:[1,'rw'],26:[1,'ld'],80:[1,'rd'],29:[2,'lw'],57:[2,'c'],91:[2,'rw'],77:[2,'ld'],65:[2,'rd'],14:[3,'lw'],95:[3,'c'],12:[3,'rw'],21:[3,'ld'],81:[3,'rd'],34:[4,'lw'],41:[4,'c'],98:[4,'rw'],5:[4,'ld'],58:[4,'rd']};
 const DEFG=[93,31];
