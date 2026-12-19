@@ -686,6 +686,8 @@ body{padding-block:8px 48px}
 .sheet.x3 table.big tr.first td{border-top:1.5pt solid #1D1D1F}
 .sheet.x3 table.big.wide td.cur{background:#E8E8EB}
 .sheet.x3 table.big.wide td.hi{background:#1D1D1F;color:#fff}.sheet.x3.s1.one .sh-b{grid-template-columns:7fr 5fr}
+.sheet.x3 table.big.wide tr.tot td{border-top:1.5pt solid #1D1D1F;border-bottom:1.5pt solid #1D1D1F;background:#E8E8EB;color:#1D1D1F;font:700 1.08em/1.2 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet.x3 table.big.wide tr.tot td:first-child{text-align:right;padding-right:.8em}
 .sheet.x3 .sh-f{font-size:7.5pt;text-align:center}
 
 .league-penalties .pen-list{list-style:none;padding:0;margin:0}
@@ -944,7 +946,11 @@ function sheet(v,through){
     tTop=top(R().map(r=>{const x=m?vpOf('m',r.n):vpPer(v,r.n);return x?vpSec(x[0]):0}),1);
     const tb3=GROUPS().map(([t,rs])=>rs.map((r,i)=>{const a=pn('fw',r,f),b=pn('fl',r,f);
       return `<tr${i===0?' class="first"':''}>${hasL&&i===0?`<td class="lnn" rowspan="${rs.length}">${r.line||'–'}</td>`:''}<td class="pl"><b>${r.n}</b> ${esc(r.name)}</td><td class="ps">${r.pos}</td>${pc('sh',r)}${pc('fo',r,a+b?a+'–'+b:'·')}${pc('bl',r)}${pc('hit',r)}${pc('to',r)}${pc('pen',r)}${pc('g',r)}${pc('a',r)}${pc('pp',r)}${pc('pn',r)}${vpTd(r)}${m?'':pc('sh2',r,null,'sep')+pc('to2',r)}</tr>`}).join('')).join('');
-    const T3=`<table class="big wide${hasL?'':' nol'}"><tr>${hasL?'<th class="c-ln">звено</th>':''}<th class="c-pl">игрок</th><th class="c-ps"></th>${['броски','вбрасы&shy;вания','блоки','силовые','потери','штраф, мин','голы','пере&shy;дачи','на льду +','на льду −'].map(h=>`<th>${h}</th>`).join('')}${vpTh()}${m?'':'<th class="sep">броски с начала матча</th><th>потери с начала матча</th>'}</tr>${tb3}</table>`;
+    /* строка «Итого» (Антон 19.12.2026: «статистику снизу общую подбивать»): суммы столбцов. «На льду» и время не складываются — одно событие и одна минута записаны сразу нескольким игрокам */
+    const all3=GROUPS().flatMap(([,rs])=>rs),sm=g=>all3.reduce((t,r)=>t+(g(r)||0),0),tc=(x,cls)=>`<td${cls?` class="${cls}"`:''}>${z(x)}</td>`;
+    const sa=sm(r=>pn('fw',r,f)),sb=sm(r=>pn('fl',r,f));
+    const tot=`<tr class="tot"><td colspan="${hasL?3:2}">Итого</td>${tc(sm(PV.sh))}${tc(sa+sb?sa+'–'+sb:0)}${['bl','hit','to','pen','g','a'].map(k=>tc(sm(PV[k]))).join('')}<td></td><td></td>${'<td class="sep"></td><td></td>'.repeat(!T?0:VPS.length+(VPS.length>1||m?1:0))}${m?'':tc(sm(PV.sh2),'sep')+tc(sm(PV.to2))}</tr>`;
+    const T3=`<table class="big wide${hasL?'':' nol'}"><tr>${hasL?'<th class="c-ln">звено</th>':''}<th class="c-pl">игрок</th><th class="c-ps"></th>${['броски','вбрасы&shy;вания','блоки','силовые','потери','штраф, мин','голы','пере&shy;дачи','на льду +','на льду −'].map(h=>`<th>${h}</th>`).join('')}${vpTh()}${m?'':'<th class="sep">броски с начала матча</th><th>потери с начала матча</th>'}</tr>${tb3}${tot}</table>`;
     return `<div class="sheet two x3 s1${cols.length===1?' one':''}">${H3('1 из 3 · команда')}${tiles}<div class="sh-b"><div class="col">${c1[0]}${(VP?vpGoalBlock(v):'')+vpPenBlock(v,through)}</div><div class="col"><h3>команда${m?' · по периодам':v>1?' · за период, было, с начала матча':' · за период'}</h3>${c1[1]}</div></div>${FT((cmp?'плитки — сводка лиги: слева «'+esc(host)+'», справа «'+esc(guest)+'» · итоги и таблица команды — записи оператора · ':'')+(VP?'голы и удаления — онлайн-протокол ВХЛ':'цифры команды — записи оператора'))}</div>
    <div class="sheet two x3 s2">${H3('2 из 3 · звенья и вбрасывания')}<div class="sh-b"><div class="col">${S2L}</div><div class="col">${S2R}</div></div>${FT(PLT+' · вбрасывания: выиграно–проиграно · лучший процент отмечается от трёх вбрасываний')}</div>
    <div class="sheet two x3 pl2 s3">${H3('3 из 3 · игроки')}<div class="sh-b"><div class="col">${T3}</div></div>${FT(PLT+' (вбрасывания — лучший процент от трёх вбрасываний) · н — нападающий, з — защитник · на льду + и − — был на площадке при забитой и при пропущенной · '+(T?vpNote(v).replace('онлайн-протокол','протокол'):'время и смены — нет данных ВХЛ'))}</div>`}
