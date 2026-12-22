@@ -137,7 +137,8 @@ function seasonExportSheets(sourceHistory, operator, at) {
   if (!operator) return sheets;
 
   const matches = operator.matches || [];
-  const source = operatorSource + ' · матчей в расчёте: ' + operator.n + ' · ноль означает отсутствие записанного действия';
+  const source = operatorSource + ' · матчей в расчёте: ' + operator.n + ' · ноль означает отсутствие записанного действия' +
+    (operator.team?.t?.pen == null ? ' · штраф: нет данных ВХЛ' : ' · штраф по протоколам ВХЛ');
   const measures = [
     ['fw','Выиграно вбрасываний'],['fl','Проиграно вбрасываний'],['sh','Броски в створ'],
     ['g','Голы'],['a','Передачи'],['bl','Блоки'],['hit','Силовые приёмы'],['to','Потери шайбы'],['pen','Штраф, мин']

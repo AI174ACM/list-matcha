@@ -913,6 +913,62 @@ function seasonOnIceSource(history, operator) {
   return parts.join(' · ');
 }
 
+/* Штраф в разделе «Данные оператора» — только из ВХЛ (Антон, 22.12.2026). Записи оператора не меняются:
+   заменяются минуты в расчёте сезона. Источник — протокол матча на сайте; пока его нет — удаления онлайн-протокола,
+   сохранённые в журнале. Сумма сверяется с итогом ВХЛ; хоть один матч не сошёлся — штраф не показывается вовсе. */
+function seasonProtocolPenalties(html) {
+  const doc = new DOMParser().parseFromString(html,'text/html');
+  const clean = el => String(el?.textContent||'').replace(/\s+/g,' ').trim();
+  const nodes = [...doc.querySelectorAll('h4,table')], lists = [];
+  let title = '';
+  for (const node of nodes) {
+    if (node.tagName==='H4') {if(!node.closest('table'))title=clean(node);continue}
+    if (title==='Челмет' && [...node.querySelectorAll('th')].some(th=>clean(th)==='Нарушение')) lists.push(node);
+  }
+  if (lists.length!==1) return null;
+  const list = [];let total = null;
+  for (const tr of lists[0].querySelectorAll('tbody tr')) {
+    const cells = [...tr.children].map(clean);
+    if (cells[0]==='Всего:') {total=Number(cells[1]);continue}
+    const time = /^(\d+):([0-5]\d)$/.exec(cells[0]||'');
+    if (!time) continue;
+    if (!/^\d+$/.test(cells[2]||'')) return null;
+    const player = /^(\d+)\.\s*(.+)$/.exec(cells[1]||'');
+    list.push({n:player?Number(player[1]):null,name:player?player[2]:'',min:Number(cells[2]),
+      p:Math.min(4,Math.floor(Number(time[1])/20)+1)});
+  }
+  return list.reduce((sum,e)=>sum+e.min,0)===total ? list : null;
+}
+
+async function loadSeasonPenalties(history, operator, request, protocol) {
+  const iso = date => String(date||'').split('.').reverse().map(x=>x.padStart(2,'0')).join('-');
+  const counted = operator.matches.filter(m=>!m.why), result = [];
+  for (let i=0;i<counted.length;i+=4) result.push(...await Promise.all(counted.slice(i,i+4).map(async row=>{
+    const game = history?.matches?.find(m=>m.date===iso(row.date));
+    if (game) {const list=seasonProtocolPenalties(await protocol(game.id));if(list)return list}
+    const saved = (await request({op:'get',id:row.id})).match?.leaguePenalties;
+    if (saved?.complete) return saved.list.filter(e=>e.side==='us');
+    throw new Error('Нет сверенных удалений ВХЛ за '+row.date);
+  })));
+  return result;   // порядок как в списке матчей: последние сверху
+}
+
+function applySeasonPenalties(operator, lists) {
+  const team = operator.team, all = [team.t,...Object.values(team.per),...operator.players.flatMap(p=>[p.t,p.t5])];
+  for (const t of all) t.pen = lists ? 0 : null;
+  if (!lists) return;
+  const norm = s => String(s||'').toLowerCase().replace(/ё/g,'е').trim();
+  lists.forEach((list,i)=>list.forEach(e=>{
+    team.t.pen+=e.min;if(team.per[e.p])team.per[e.p].pen+=e.min;
+    if (e.n==null) return;   // командный штраф игроку не приписывается
+    const surname = norm(e.name).split(' ')[0];
+    const same = operator.players.filter(p=>norm(p.name).split(' ')[0]===surname);
+    const player = same.length===1 ? same[0] : same.find(p=>Number(p.n)===e.n);
+    if (!player) return;
+    player.t.pen+=e.min;if(i<operator.last)player.t5.pen+=e.min;
+  }));
+}
+
 </script>
 <script>
 /* Данные книги сезона. У протоколов ВХЛ и журнала оператора разный охват. */
@@ -1054,7 +1110,8 @@ function seasonExportSheets(sourceHistory, operator, at) {
   if (!operator) return sheets;
 
   const matches = operator.matches || [];
-  const source = operatorSource + ' · матчей в расчёте: ' + operator.n + ' · ноль означает отсутствие записанного действия';
+  const source = operatorSource + ' · матчей в расчёте: ' + operator.n + ' · ноль означает отсутствие записанного действия' +
+    (operator.team?.t?.pen == null ? ' · штраф: нет данных ВХЛ' : ' · штраф по протоколам ВХЛ');
   const measures = [
     ['fw','Выиграно вбрасываний'],['fl','Проиграно вбрасываний'],['sh','Броски в створ'],
     ['g','Голы'],['a','Передачи'],['bl','Блоки'],['hit','Силовые приёмы'],['to','Потери шайбы'],['pen','Штраф, мин']
@@ -2062,6 +2119,9 @@ async function loadSeason(){if(!API||!(WKEY||VIEW)||SEASON.busy||(SEASON.data&&D
     try{r.season.onIce=await loadSeasonOnIce(window.SEASON_HISTORY,r.season,api)}
     catch(e){r.season.onIceError=true;const previous=SEASON.data?.onIce;
       if(previous && previous.through===window.SEASON_HISTORY?.onIceBaseline?.through)r.season.onIce=previous}
+    try{applySeasonPenalties(r.season,await loadSeasonPenalties(window.SEASON_HISTORY,r.season,api,async id=>{
+      const f=await fetch('protocols/'+id+'.html',{cache:'no-cache'});if(!f.ok)throw new Error('протокол '+f.status);return f.text()}))}
+    catch(e){applySeasonPenalties(r.season,null)}
     SEASON.data=r.season;SEASON.at=Date.now();SEASON.err=false;try{localStorage.setItem('lm_season',JSON.stringify({data:SEASON.data,at:SEASON.at}))}catch(e){}}
   catch(e){SEASON.err=true}
   SEASON.busy=false;if(UI.tab==='season'&&!ov.classList.contains('on'))render()}
@@ -2086,25 +2146,25 @@ function renderOperatorSeason(coverage){
       if(!t.pmc)return '<td class="z">·</td>';
       const total=(t.pmc+(k==='plus'?t.pm:-t.pm))/2;
       return `<td>${avg?fx(total/x.gp):total}</td>`}
-    if(!t[k])return '<td class="z">·</td>';const q=val(x,k),lead=mx[k]===q&&mx[k+'c']===1&&all.length>1;
+    if(t[k]==null)return '<td class="z">—</td>';if(!t[k])return '<td class="z">·</td>';const q=val(x,k),lead=mx[k]===q&&mx[k+'c']===1&&all.length>1;
     return `<td>${avg?fx(q):q}${trend(x,k)}${lead&&['sh','a','bl','hit'].includes(k)?'<span class="dot" title="больше всех"></span>':''}${lead&&['to','pen'].includes(k)?'<span class="warn" title="больше всех">!</span>':''}</td>`};
   const {visible,pager}=seasonScreen.pageSlice(all);
   let rows='';for(const [g,l] of [['н','Нападающие'],['з','Защитники']]){
     const group=visible.filter(x=>x.p.pos===g);if(!group.length)continue;
     rows+=`<tr class="g"><td colspan="${cols.length+2}">${l}</td></tr>`;
     for(const x of group)rows+=`<tr><td class="l"><span class="no">${esc(x.p.n)}</span>${esc(x.p.name)}</td><td class="gp">${x.gp}</td>${cols.map(([k])=>cell(x,k)).join('')}</tr>`}
-  const T=D.team,N=D.n,tv=(o,k)=>avg?fx(o[k]/N):o[k],fo=o=>o.fw+o.fl?(avg?Math.round(100*o.fw/(o.fw+o.fl))+'<small>%</small>':o.fw+'–'+o.fl):'·';
+  const T=D.team,N=D.n,tv=(o,k)=>o[k]==null?'—':avg?fx(o[k]/N):o[k],pen=o=>o.pen==null?'—':fx(o.pen/N),fo=o=>o.fw+o.fl?(avg?Math.round(100*o.fw/(o.fw+o.fl))+'<small>%</small>':o.fw+'–'+o.fl):'·';
   if(!last)rows+=`<tr class="t"><td class="l">Команда</td><td class="gp">${N}</td><td>${fo(T.t)}</td>${KS.map(k=>`<td>${tv(T.t,k)}</td>`).join('')}<td></td><td></td></tr>`;
   const periods=[[1,'1-й период'],[2,'2-й период'],[3,'3-й период']];
   if(T.per[4]&&['fw','fl','ga',...KS].some(k=>T.per[4][k]>0))periods.push([4,'Овертайм']);
-  const pr=periods.map(([p,l])=>{const o=T.per[p];return `<tr><td>${l}</td><td>${fx(o.g/N)} : ${fx(o.ga/N)}</td><td>${fx(o.sh/N)}</td><td>${o.fw+o.fl?Math.round(100*o.fw/(o.fw+o.fl))+'%':'·'}</td><td>${fx(o.to/N)}</td><td>${fx(o.pen/N)}</td></tr>`}).join('')
-    +`<tr class="sumr"><td>Весь матч</td><td>${fx(T.t.g/N)} : ${fx(T.t.ga/N)}</td><td>${fx(T.t.sh/N)}</td><td>${T.t.fw+T.t.fl?Math.round(100*T.t.fw/(T.t.fw+T.t.fl))+'%':'·'}</td><td>${fx(T.t.to/N)}</td><td>${fx(T.t.pen/N)}</td></tr>`;
+  const pr=periods.map(([p,l])=>{const o=T.per[p];return `<tr><td>${l}</td><td>${fx(o.g/N)} : ${fx(o.ga/N)}</td><td>${fx(o.sh/N)}</td><td>${o.fw+o.fl?Math.round(100*o.fw/(o.fw+o.fl))+'%':'·'}</td><td>${fx(o.to/N)}</td><td>${pen(o)}</td></tr>`}).join('')
+    +`<tr class="sumr"><td>Весь матч</td><td>${fx(T.t.g/N)} : ${fx(T.t.ga/N)}</td><td>${fx(T.t.sh/N)}</td><td>${T.t.fw+T.t.fl?Math.round(100*T.t.fw/(T.t.fw+T.t.fl))+'%':'·'}</td><td>${fx(T.t.to/N)}</td><td>${pen(T.t)}</td></tr>`;
   const modes=[['avg','В среднем за матч'],['sum','Сумма'],...(D.n>5?[['last','Последние 5 матчей']]:[])];
   v.innerHTML=`<div class="sumv"><div class="tbl" style="--rows:${(all.length+(last?0:1)+1.6+1.7).toFixed(1)}"><div style="padding:12px 14px 4px" class="row noprint"><div class="seg small">${modes.map(([m,t])=>`<button data-sm="${m}" class="${(last?'last':avg?'avg':'sum')===m?'on':''}">${t}</button>`).join('')}</div><span class="note">${esc(coverage)}</span></div>
     <table><tr><th class="l">Игрок</th><th>В заявке</th>${cols.map(([k,l])=>`<th>${k==='fo'&&avg?'Выиграно вбрасываний':l}</th>`).join('')}</tr>${rows}</table>${pager}</div>
    <div class="side"><div class="box"><div class="cap">Команда · среднее за все матчи журнала</div><table class="pt"><tr><th class="l"></th><th>Шайбы</th><th>Броски</th><th>Вбрас.</th><th>Потери</th><th>Штр. мин</th></tr>${pr}</table></div>
     <div class="box"><div class="cap">Матчи оператора</div>${seasonList(D)}</div>
-    <div class="box note">${state}${state?'. ':''}Учтены матчи с записями в трёх периодах. Среднее игрока — на матч в заявке оператора. Точка и ноль — нет записи о действии. Официальные показатели — в разделе «Игроки».${last?' ▲ ▼ показывают отклонение от среднего игрока за все матчи журнала.':''}</div></div></div>`;
+    <div class="box note">${state}${state?'. ':''}Учтены матчи с записями в трёх периодах. Среднее игрока — на матч в заявке оператора. Точка и ноль — нет записи о действии. ${T.t.pen==null?'Штраф: нет данных ВХЛ.':'Штраф — по протоколам ВХЛ.'} Официальные показатели — в разделе «Игроки».${last?' ▲ ▼ показывают отклонение от среднего игрока за все матчи журнала.':''}</div></div></div>`;
 }
 function seasonList(D){return D.matches.map(m=>`<div class="sm${m.why?' off':''}"><span class="d">${esc((m.date||'').slice(0,5))}</span><span class="w">${rinkOrder(m.venue,m.home||'Челмет',m.away||'Соперник').map(esc).join(' — ')}${m.venue?` <small>${m.venue==='ВЫЕЗД'?'в гостях':'дома'}</small>`:''}${m.why?`<small class="y">не в расчёте: ${esc(m.why)}</small>`:''}</span><span class="s" title="Счёт матча, хозяева первыми">${esc(listedScore(m))}</span></div>`).join('')}
 
